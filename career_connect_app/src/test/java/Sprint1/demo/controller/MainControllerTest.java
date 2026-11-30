@@ -175,6 +175,43 @@ class MainControllerTest {
     }
 
     @Test
+    void recruiterUpdatingToOfferedKeepsTheHistorySummaryActive() {
+        JobApplication application = new JobApplication();
+        application.setStatus("Under Review");
+        ApplicationSummary summary = new ApplicationSummary();
+        summary.setStatus("Under Review");
+        summary.setState("Active");
+        when(jobApplicationRepository.findByIdAndJobListing_Recruiter_Email(99L, "recruiter@example.com"))
+                .thenReturn(Optional.of(application));
+        when(applicationSummaryRepository.findByApplicationId(99L)).thenReturn(Optional.of(summary));
+
+        String view = controller.updateApplicationStatus(99L, "Offered", session, redirectAttributes);
+
+        assertEquals("redirect:/recruiter/applications", view);
+        assertEquals("Offered", application.getStatus());
+        assertEquals("Offered", summary.getStatus());
+        assertEquals("Active", summary.getState());
+        verify(jobApplicationRepository).save(application);
+        verify(applicationSummaryRepository).save(summary);
+    }
+
+    @Test
+    void recruiterCannotSaveAnInvalidApplicationStatus() {
+        JobApplication application = new JobApplication();
+        application.setStatus("Applied");
+        when(jobApplicationRepository.findByIdAndJobListing_Recruiter_Email(99L, "recruiter@example.com"))
+                .thenReturn(Optional.of(application));
+
+        String view = controller.updateApplicationStatus(99L, "Hired", session, redirectAttributes);
+
+        assertEquals("redirect:/recruiter/applications", view);
+        assertEquals("Applied", application.getStatus());
+        verify(jobApplicationRepository, never()).save(any(JobApplication.class));
+        verifyNoInteractions(applicationSummaryRepository);
+        verify(redirectAttributes).addFlashAttribute("error", "Please choose a valid status.");
+    }
+
+    @Test
     void recruiterCannotCreatePostingWhenMinimumSalaryExceedsMaximumSalary() {
         JobListingForm form = new JobListingForm();
         form.setSalaryMin(25);
