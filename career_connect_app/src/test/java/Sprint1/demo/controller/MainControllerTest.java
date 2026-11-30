@@ -6,13 +6,8 @@ import Sprint1.demo.model.JobListing;
 import Sprint1.demo.model.JobListingForm;
 import Sprint1.demo.model.Resume;
 import Sprint1.demo.model.User;
-import Sprint1.demo.repository.ApplicationSummaryRepository;
-import Sprint1.demo.repository.JobApplicationRepository;
-import Sprint1.demo.repository.JobRepository;
-import Sprint1.demo.service.JobPostingService;
-import Sprint1.demo.service.NotificationService;
-import Sprint1.demo.service.ResumeService;
-import Sprint1.demo.service.UserService;
+import Sprint1.demo.repository.*;
+import Sprint1.demo.service.*;
 import jakarta.servlet.http.HttpSession;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -55,12 +50,14 @@ class MainControllerTest {
     @Mock private RedirectAttributes redirectAttributes;
     @Mock private ApplicationSummaryRepository applicationSummaryRepository;
     @Mock private NotificationService notificationService;
+    @Mock private OutsideJobPostingService outsideJobPostingService;
+    @Mock private OutsideJobPostingRepository outsideJobPostingRepository;
 
     private MainController controller;
 
     @BeforeEach
     void setUp() {
-        controller = new MainController(userService, jobPostingService, jobApplicationRepository, jobRepository, resumeService, applicationSummaryRepository, notificationService);
+        controller = new MainController(userService, jobPostingService, jobApplicationRepository, jobRepository, resumeService, applicationSummaryRepository, notificationService, outsideJobPostingRepository, outsideJobPostingService);
         User recruiter = new User();
         recruiter.setRole("RECRUITER");
         lenient().when(session.getAttribute("loggedInUserEmail")).thenReturn("recruiter@example.com");
@@ -239,7 +236,7 @@ class MainControllerTest {
                 .thenReturn(List.of(currentSummary, pastSummary));
         ExtendedModelMap model = new ExtendedModelMap();
 
-        String view = controller.myApplications(null, null, null, null, null, session, model);
+        String view = controller.myApplications(null, null, null, null, null, null, null, null, null, null, session, model);
 
         assertEquals("/submitted-applications", view);
         assertEquals(List.of(current, past), model.getAttribute("applications"));
