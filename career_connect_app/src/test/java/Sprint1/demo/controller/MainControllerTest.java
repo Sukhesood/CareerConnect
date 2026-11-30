@@ -284,6 +284,24 @@ class MainControllerTest {
     }
 
     @Test
+    void unauthenticatedVisitorCannotDownloadApplicantDocuments() throws Exception {
+        when(session.getAttribute("loggedInUserEmail")).thenReturn(null);
+
+        assertEquals(403, controller.downloadApplicantResume(75L, session).getStatusCode().value());
+        assertEquals(403, controller.downloadApplicantCoverLetter(75L, session).getStatusCode().value());
+        verifyNoInteractions(jobApplicationRepository);
+    }
+
+    @Test
+    void recruiterCannotDownloadApplicantDocumentsFromAnotherRecruitersPosting() throws Exception {
+        when(jobApplicationRepository.findByIdAndJobListing_Recruiter_Email(75L, "recruiter@example.com"))
+                .thenReturn(Optional.empty());
+
+        assertEquals(404, controller.downloadApplicantResume(75L, session).getStatusCode().value());
+        assertEquals(404, controller.downloadApplicantCoverLetter(75L, session).getStatusCode().value());
+    }
+
+    @Test
     void recruiterCanDownloadAnApplicantsResumeAndCoverLetter() throws Exception {
         Resume resume = new Resume(new User(), "candidate-resume.pdf", "application/pdf", new byte[]{1, 2, 3});
         JobApplication application = new JobApplication();
