@@ -20,7 +20,7 @@ public interface ApplicationSummaryRepository extends JpaRepository<ApplicationS
             WHERE a.email = :email
               AND (:status is null OR a.status = :status)
               AND (:state is null OR a.state = :state)
-              AND (:keyword = '' 
+              AND (:keyword = ''
                    OR LOWER(a.title) LIKE LOWER(CONCAT('%', :keyword, '%'))
                    OR LOWER(a.company) LIKE LOWER(CONCAT('%', :keyword, '%')))
               AND (:from is null OR a.appliedDate >= :from)
@@ -28,8 +28,8 @@ public interface ApplicationSummaryRepository extends JpaRepository<ApplicationS
             ORDER BY a.state DESC
             """)
     List<ApplicationSummary> search(@Param("email") String email,
-                                    @Param("status") String keyword,
-                                    @Param("keyword") String status,
+                                    @Param("keyword") String keyword,
+                                    @Param("status") String status,
                                     @Param("from") LocalDate from,
                                     @Param("to") LocalDate to,
                                     @Param("state") String state);
