@@ -24,6 +24,8 @@ import Sprint1.demo.service.ResumeService;
 import Sprint1.demo.service.ResumeTextService;
 import Sprint1.demo.service.UserService;
 import jakarta.servlet.http.HttpSession;
+import java.util.ArrayList;
+import java.util.List;
 
 // Gives the apply page a cover letter draft ("Write with AI") and turns the letter into a PDF
 @Controller
@@ -107,7 +109,9 @@ public class CoverLetterController {
         }
 
         try {
-            byte[] pdf = pdfService.createPdf(text);
+             String email = (String) session.getAttribute("loggedInUserEmail");
+            List<String> contact = userService.findByEmail(email).map(this::contactLines).orElse(List.of());
+            byte[] pdf = pdfService.createPdf(text, contact);
             return ResponseEntity.ok()
                     .contentType(MediaType.APPLICATION_PDF)
                     .header(HttpHeaders.CONTENT_DISPOSITION, "inline; filename=\"cover-letter.pdf\"")
@@ -116,5 +120,19 @@ public class CoverLetterController {
             exception.printStackTrace();
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).build();
         }
+
+    }   
+    // The applicant's name and contact details, skipping anything that is empty
+    private List<String> contactLines(User user) {
+        List<String> lines = new ArrayList<>();
+        String firstName = user.getFirstName() == null ? "" : user.getFirstName();
+        String lastName = user.getLastName() == null ? "" : user.getLastName();
+        String fullName = (firstName + " " + lastName).trim();
+
+        if (!fullName.isEmpty()) lines.add(fullName);
+        if (user.getEmail() != null && !user.getEmail().isBlank()) lines.add(user.getEmail());
+        if (user.getPhoneNumber() != null && !user.getPhoneNumber().isBlank()) lines.add(user.getPhoneNumber());
+        if (user.getAddress() != null && !user.getAddress().isBlank()) lines.add(user.getAddress());
+        return lines;
     }
 }

@@ -43,6 +43,8 @@ public class CoverLetterService {
         // The message we send: which model, and our prompt
         Map<String, Object> body = Map.of(
                 "model", AI_MODEL,
+                "max_completion_tokens", 2000,
+                "reasoning_effort", "low",
                 "messages", List.of(Map.of("role", "user", "content", prompt)));
 
         Map<?, ?> response = callAi(apiKey, body);

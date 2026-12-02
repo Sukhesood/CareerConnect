@@ -1,5 +1,6 @@
 package Sprint1.demo.controller;
 
+
 import Sprint1.demo.model.JobListing;
 import Sprint1.demo.model.Resume;
 import Sprint1.demo.model.User;
@@ -19,8 +20,9 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.server.ResponseStatusException;
-
 import java.util.Optional;
+import java.util.ArrayList;
+import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -162,7 +164,8 @@ class CoverLetterControllerTest {
     void pdfReturnsAPdfFileForTheLetter() {
         byte[] fakePdf = new byte[]{37, 80, 68, 70};
         when(session.getAttribute("loggedInUserEmail")).thenReturn("seeker@example.com");
-        when(pdfService.createPdf("Dear Hiring Manager")).thenReturn(fakePdf);
+        when(userService.findByEmail("seeker@example.com")).thenReturn(Optional.of(new User()));
+        when(pdfService.createPdf("Dear Hiring Manager", List.of())).thenReturn(fakePdf);
 
         ResponseEntity<byte[]> response = controller.pdf("Dear Hiring Manager", session);
 
