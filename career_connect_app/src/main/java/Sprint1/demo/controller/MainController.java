@@ -356,7 +356,7 @@ public class MainController {
         application.setApplicant(applicant.get());
         application.setJobListing(selectedJobListing);
         application.setSelectedResume(selectedResume.get());
-             // US 10.2 (#142): save the cover letter the seeker wrote or edited in the text box
+        // US 10.2 (#142): save the cover letter the seeker wrote or edited in the text box
             if (coverLetterText != null && !coverLetterText.isBlank()) {
             String letter = coverLetterText.trim();
             if (letter.length() > 10000) {
@@ -366,8 +366,6 @@ public class MainController {
             application.setCoverLetterText(letter);
         }
         if (selectedJobListing.isCoverLetterRequired()) {
-        if (selectedJobListing.isCoverLetterRequired()) {
-
             try {
                 ResumeService.UploadedDocument uploadedLetter =
                         resumeService.prepareApplicationDocument(coverLetter, "cover letter");
