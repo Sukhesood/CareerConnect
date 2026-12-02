@@ -232,7 +232,7 @@ class MainControllerTest {
         when(userService.findByEmail("seeker@example.com")).thenReturn(Optional.of(seeker));
         when(jobApplicationRepository.findByApplicant_EmailOrderBySubmittedAtDesc("seeker@example.com"))
                 .thenReturn(List.of(current, past));
-        when(applicationSummaryRepository.search("seeker@example.com", null, "", null, null, null))
+        when(applicationSummaryRepository.search("seeker@example.com", "", null, null, null, null))
                 .thenReturn(List.of(currentSummary, pastSummary));
         ExtendedModelMap model = new ExtendedModelMap();
 
