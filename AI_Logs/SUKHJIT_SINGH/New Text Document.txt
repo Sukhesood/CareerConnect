@@ -603,3 +603,115 @@ AI was used as a learning and development assistant. I reviewed and adjusted the
 - #123 – Application Deadline Reminders
 - #124 – View and Manage Notifications
 
+
+
+
+
+
+####### Sprint 3 #################
+
+# AI Usage Log – Sprint 4: Saved Jobs and Company Management
+
+**AI Tool Used:** ChatGPT  
+**Project:** CareerConnect – SOEN 341  
+**Feature:** Saved Jobs, Company Management and Admin Verification
+
+### 1. Saved Jobs Implementation
+
+**What I asked AI:**
+
+How can I allow job seekers to save job postings, view their saved jobs and remove jobs from their saved list using Java, Spring Boot, Hibernate and MySQL?
+
+**What AI provided:**
+
+ChatGPT provided guidance and Java code for creating the SavedJob model, SavedJobRepository, SavedJobService and SavedJobController. It explained how to establish relationships between users and job listings and prevent users from saving the same job multiple times.
+
+### 2. Saved Jobs and Deadline Reminder Integration
+
+**What I asked AI:**
+
+How can I integrate saved jobs with the existing notification and reminder system so job seekers receive reminders before application deadlines?
+
+**What AI provided:**
+
+ChatGPT suggested modifying ReminderService to retrieve saved jobs from the database and automatically generate notifications three days and one day before application deadlines.
+
+### 3. Company Management Implementation
+
+**What I asked AI:**
+
+How can I create a company management feature where recruiters can associate their accounts with companies using their professional email domains?
+
+**What AI provided:**
+
+ChatGPT provided guidance on creating company entities, repositories, controllers and service methods. It explained how to establish relationships between recruiters and companies and validate professional email domains.
+
+### 4. Company Verification and Admin Approval
+
+**What I asked AI:**
+
+How can I allow an administrator to review and approve company verification requests and display a blue verification checkmark for approved companies?
+
+**What AI provided:**
+
+ChatGPT suggested implementing an administrator approval system, company verification statuses and Thymeleaf conditions to display a verification checkmark. It also explained the importance of restricting administrative functionality to authorized users.
+
+### 5. Recruiter Company Management
+
+**What I asked AI:**
+
+How can recruiters manage their company information and switch between companies when necessary?
+
+**What AI provided:**
+
+ChatGPT provided implementation guidance for managing recruiter-company relationships, updating company information and handling company switching through the existing user profile and company management functionality.
+
+### 6. User Interface and Layout
+
+**What I asked AI:**
+
+How can I make the administrator page use the same header, colors, logo and layout as the recruiter and job seeker pages?
+
+**What AI provided:**
+
+ChatGPT suggested creating a reusable administrator header in fragments.html and using the existing layout.css stylesheet. It also provided Thymeleaf code to integrate the administrator header without modifying the existing business logic.
+
+### 7. Debugging and Error Handling
+
+**What I asked AI:**
+
+How can I resolve errors related to administrator page access, authentication, session management and duplicate headers on the error page?
+
+**What AI provided:**
+
+ChatGPT helped identify problems related to controller mappings, session attributes and Thymeleaf fragments. It suggested changes to improve page navigation, authentication handling and the consistency of error pages.
+
+### 8. JUnit Testing
+
+**What I asked AI:**
+
+How can I create JUnit and Mockito tests for company management, resume management, profile management and user login management?
+
+**What AI provided:**
+
+ChatGPT generated unit test classes and explained how to use Mockito to test application functionality independently of the MySQL database.
+
+**Validation:** The generated unit tests were executed in Eclipse and passed successfully. The complete company management and administrator workflow should also be verified through functional testing.
+
+### 9. GitHub Integration
+
+**What I asked AI:**
+
+How can I create a new branch using GitHub Desktop and upload my modified project files without affecting the main branch or overwriting other team members' work?
+
+**What AI provided:**
+
+ChatGPT explained how to create a separate branch, preserve local changes, commit modified files and publish the branch. It also reviewed the GitHub repository to identify the Java, HTML and CSS files associated with the Saved Jobs feature.
+
+### What I Learned
+
+Using ChatGPT helped me improve my understanding of Spring Boot MVC architecture, database relationships, company verification, administrator authorization and scheduled reminders.
+
+I also improved my knowledge of Thymeleaf fragments, reusable user interface components, JUnit, Mockito and GitHub branch management.
+
+AI was used as a learning and development assistant. The suggested code was reviewed and adapted to fit the existing CareerConnect application.
