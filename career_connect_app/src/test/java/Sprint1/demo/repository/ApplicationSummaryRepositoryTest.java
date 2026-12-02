@@ -63,7 +63,7 @@ class ApplicationSummaryRepositoryTest {
 
         // When
         List<ApplicationSummary> result =
-                repository.search("a@test.com", null, "", null, null, "Active");
+                repository.search("a@test.com", "", null, null, null, "Active");
 
         // Then
         assertThat(result).hasSize(1);

@@ -290,6 +290,35 @@ Decision: Accepted partially
 Reflection: The main benefice of the ai is its ability to spot missmatch in the code and discordant details
 which might cause code errors.
 
+#10
+Tool Used: claude sonnet 5.5
+Purpose of AI use: help me debug a failure of tests on the remote side
+Chat Link: https://claude.ai/share/61008842-7fff-4f8d-9f0a-7b7fb3c3834c
+Validation: After each step, I checked the code to see where the error comes from and make sure what is recommended is
+logical. Followup question are also asked to better understand the cause of the error on remote.
+Decision: Accepted part of the recommendation for change.
+Reflection: Some test code can run properly on the local machine but have errors on the remote. This is rather suprising
+knowing that it is the same code and same environment. It shows that having these test cases run on the CI pipeline
+catches more errors.
+
+#11
+Tool Used: claude sonnet 5.5
+purpose: Understand error in the code
+Chatlink: https://claude.ai/share/997469ef-d1bc-482a-a688-3a1c20105758
+Validation: I double checked the affirmation on google and ran the test after making the changes
+Decision: I made the required changes for the test case to run properly
+Reflection: I learned a detail when using assertThat
+
+#12
+Tool Used: claude sonnet 5.5
+Purpose: Transform the coded test cases into acceptance criteria from the github
+Chat link: https://claude.ai/share/12c0d12b-bd82-4e6a-a5e5-1ebfdd6777b5
+Validation: I reread the generated acceptance test to make sure they matched
+Decision: I made some modification before using the text
+Reflection: The ai also offered an extra test cases that I did not think about, so I implemented it, made sure it was
+matching the idea and pushed it. I have also received small correction when given the code, the same error as in #11
+where the test case never failed. I corrected the issue appropriately.
+
 
 
 
