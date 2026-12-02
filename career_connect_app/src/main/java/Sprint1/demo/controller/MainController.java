@@ -11,7 +11,6 @@ import jakarta.validation.Valid;
 import org.jspecify.annotations.NonNull;
 import org.springframework.core.io.Resource;
 import org.springframework.core.io.ByteArrayResource;
-import org.springframework.core.io.UrlResource;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -39,13 +38,17 @@ public class MainController {
 	 private final JobApplicationRepository jobApplicationRepository;
      private final JobRepository jobRepository;
      private final ApplicationSummaryRepository applicationSummaryRepository;
+     private final OutsideJobPostingRepository outsideJobPostingRepository;
+     private final OutsideJobPostingService outsideJobPostingService;
 	   public MainController(UserService userService,
                              JobPostingService jobPostingService,
                              JobApplicationRepository jobApplicationRepository,
                              JobRepository jobRepository,
                              ResumeService resumeService,
                              ApplicationSummaryRepository applicationSummaryRepository,
-                             NotificationService notificationService
+                             NotificationService notificationService,
+                             OutsideJobPostingRepository outsideJobPostingRepository,
+                             OutsideJobPostingService outsideJobPostingService
                              ) {
 
 	       this.userService = userService;
@@ -55,11 +58,13 @@ public class MainController {
            this.resumeService=resumeService;
            this.applicationSummaryRepository=applicationSummaryRepository;
            this.notificationService = notificationService;
+           this.outsideJobPostingRepository = outsideJobPostingRepository;
+           this.outsideJobPostingService = outsideJobPostingService;
 
        }
 
     private boolean isAuth(HttpSession session) {
-        return (null != session.getAttribute("loggedInUserEmail"));
+        return null != session.getAttribute("loggedInUserEmail");
     }
 
     private boolean isRecruiter(HttpSession session) {
@@ -100,7 +105,7 @@ public class MainController {
         if (result.hasErrors()) {
             return "job_posting_creation";
         }
-        String email = (String) session.getAttribute(("loggedInUserEmail"));
+        String email = (String) session.getAttribute("loggedInUserEmail");
         if (email == null) {
             return "redirect:/login";
         }
@@ -197,7 +202,7 @@ public class MainController {
         }
 
         jobPostingService.deleteJobListing(job.get());
-        redirect.addFlashAttribute("success", "The job posting was deleted. Existing applications were marked as Rejected.");
+        redirect.addFlashAttribute("success", "The job posting was deleted. Existing applications are still available for review.");
         return "redirect:/my_job_postings";
     }
 
@@ -327,6 +332,7 @@ public class MainController {
             redirect.addFlashAttribute("error", "The job posting could not be found.");
             return "redirect:/job_postings";
         }
+        JobListing selectedJobListing = jobListing.get();
         if (jobApplicationRepository.existsByApplicant_EmailAndJobListing_Id(email, jobId)) {
             redirect.addFlashAttribute("error", "You have already applied to this job.");
             return "redirect:/job_postings";
@@ -341,25 +347,27 @@ public class MainController {
                     : "Please choose one of your uploaded resumes before applying.");
             return "redirect:/job_postings";
         }
-        if (jobListing.get().isCoverLetterRequired() && (coverLetter == null || coverLetter.isEmpty())) {
+        if (selectedJobListing.isCoverLetterRequired() && (coverLetter == null || coverLetter.isEmpty())) {
             redirect.addFlashAttribute("error", "This job requires a cover letter. Please choose a PDF or DOCX file.");
             return "redirect:/job_postings";
         }
 
         JobApplication application = new JobApplication();
         application.setApplicant(applicant.get());
-        application.setJobListing(jobListing.get());
+        application.setJobListing(selectedJobListing);
         application.setSelectedResume(selectedResume.get());
-                // US 10.2 (#142): save the cover letter the seeker wrote or edited in the text box
-                if (coverLetterText != null && !coverLetterText.isBlank()) {
-                    String letter = coverLetterText.trim();
-                    if (letter.length() > 10000) {
-                        redirect.addFlashAttribute("error", "Your cover letter is too long. Please keep it under 10,000 characters.");
-                        return "redirect:/job_postings";
-                    }
-                    application.setCoverLetterText(letter);
-                }
-        if (jobListing.get().isCoverLetterRequired()) {
+             // US 10.2 (#142): save the cover letter the seeker wrote or edited in the text box
+            if (coverLetterText != null && !coverLetterText.isBlank()) {
+            String letter = coverLetterText.trim();
+            if (letter.length() > 10000) {
+                redirect.addFlashAttribute("error", "Your cover letter is too long. Please keep it under 10,000 characters.");
+                return "redirect:/job_postings";
+            }
+            application.setCoverLetterText(letter);
+        }
+        if (selectedJobListing.isCoverLetterRequired()) {
+        if (selectedJobListing.isCoverLetterRequired()) {
+
             try {
                 ResumeService.UploadedDocument uploadedLetter =
                         resumeService.prepareApplicationDocument(coverLetter, "cover letter");
@@ -373,29 +381,29 @@ public class MainController {
         }
         jobApplicationRepository.save(application);
         redirect.addFlashAttribute("success", "Your application was submitted.");
-        ApplicationSummary applicationSummary = createApplicationSummary(application, jobListing, session);
+        ApplicationSummary applicationSummary = createApplicationSummary(application, selectedJobListing, session);
         applicationSummaryRepository.save(applicationSummary);
         notificationService.newApplicationSubmitted(application);
 
         return "redirect:/job_postings";
     }
 
-    private static @NonNull ApplicationSummary createApplicationSummary(JobApplication application, Optional<JobListing> jobListing, HttpSession session) {
+    private static @NonNull ApplicationSummary createApplicationSummary(JobApplication application, JobListing jobListing, HttpSession session) {
         String email = (String) session.getAttribute("loggedInUserEmail");
         LocalDate date;
-        if (jobListing.get().getDeadline()==null){
+        if (jobListing.getDeadline()==null){
             date= LocalDate.of(0, 1, 1);
         }
         else {
-            date=jobListing.get().getDeadline();
+            date=jobListing.getDeadline();
         }
 
         ApplicationSummary applicationSummary = new ApplicationSummary();
         applicationSummary.setAppliedDate(application.getSubmittedAt());
         applicationSummary.setClosingDate(date);
-        applicationSummary.setCompany(jobListing.get().getCompanyName());
-        applicationSummary.setCreationDate(jobListing.get().getPostedDate());
-        applicationSummary.setTitle(jobListing.get().getTitle());
+        applicationSummary.setCompany(jobListing.getCompanyName());
+        applicationSummary.setCreationDate(jobListing.getPostedDate());
+        applicationSummary.setTitle(jobListing.getTitle());
         applicationSummary.setStatus(application.getStatus());
         applicationSummary.setId_application(application.getId());
         applicationSummary.setEmail(email);
@@ -409,8 +417,13 @@ public class MainController {
                                  @RequestParam(required = false) String state,
                                  @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate fromDate,
                                  @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate toDate,
-                                 HttpSession session, Model model){
-
+                                 @RequestParam(required = false) String outsideKeyword,
+                                 @RequestParam(required = false) String outsideState,
+                                 @RequestParam(required = false) String url,
+                                 @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate outsideFromDate,
+                                 @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate outsideToDate,
+                                 HttpSession session, Model model) {
+        //CHECKS
         String email = (String) session.getAttribute("loggedInUserEmail");
         if (email == null) return "redirect:/login";
         if (isRecruiter(session)) return "redirect:/dashboard";
@@ -426,14 +439,32 @@ public class MainController {
         String statusParam  = (status == null || status.isBlank()) ? null : status;
         String keywordParam = (keyword == null) ? "" : keyword.trim();
         String stateParam = (state == null || state.isBlank()) ? null : state;
+        String urlParam = (url == null || url.isBlank()) ? null : url;
+
+        //OUTSIDE APPLICATION TAB
+        if (outsideFromDate != null && outsideToDate != null && outsideFromDate.isAfter(outsideToDate)) {
+            model.addAttribute("outsideFilterError", "The start date must be on or before the end date.");
+            outsideFromDate = outsideToDate = null;
+        }
+        String outsideKeywordParam = (outsideKeyword == null) ? "" : outsideKeyword.trim();
+        String outsideStateParam = (outsideState == null || outsideState.isBlank()) ? null : outsideState;
+
+        model.addAttribute("outsideJobPostings",
+                outsideJobPostingRepository.search(email, outsideKeywordParam, null, outsideFromDate, outsideToDate, outsideStateParam));
+        model.addAttribute("outsideKeyword", outsideKeyword);
+        model.addAttribute("outsideFromDate", outsideFromDate);
+        model.addAttribute("outsideToDate", outsideToDate);
+        model.addAttribute("outsideState", outsideState);
 
 
 
-        List<ApplicationSummary> applicationSummary = applicationSummaryRepository.search(email, statusParam, keywordParam, fromDate, toDate, stateParam);
+        // BACKLOG TAB
+
+
+        List<ApplicationSummary> applicationSummary = applicationSummaryRepository.search(email, keywordParam, statusParam, fromDate, toDate, stateParam);
 
 
         model.addAttribute("applicationSummaries", applicationSummary);
-        model.addAttribute("applicationStatuses", APPLICATION_STATUSES);
         model.addAttribute("keyword", keyword);
         model.addAttribute("selectedStatus", statusParam);
         model.addAttribute("fromDate", fromDate);
@@ -556,46 +587,6 @@ public class MainController {
 
         String email = (String) session.getAttribute("loggedInUserEmail");
         Optional<JobApplication> application = jobApplicationRepository.findByIdAndJobListing_Recruiter_Email(applicationId, email);
-        applicationSummaryRepository.findByApplicationId(applicationId).ifPresent(
-                applicationSummary -> {
-                    if (status.equals("Rejected")) {
-                        applicationSummary.setState("Closed");
-                    }
-                    else{
-                        applicationSummary.setStatus(status);
-                        applicationSummaryRepository.save(applicationSummary);
-                    }
-
-                });
-
-/*
-        JobApplication selectedApplication = application.get();
-
-        // Remember the previous status
-        String previousStatus = selectedApplication.getStatus();
-
-        // Update the application
-        selectedApplication.setStatus(status);
-
-        // Save changes
-        jobApplicationRepository.save(selectedApplication);
-
-        // Notify the job seeker only if the status changed
-        notificationService.applicationStatusChanged(
-                selectedApplication,
-                previousStatus
-        );
-       */ //from sukh's version, need review
-
-
-
-
-
-
-
-
-
-
         if (application.isEmpty()) {
             redirect.addFlashAttribute("error", "That application could not be found.");
             return "redirect:/recruiter/applications";
@@ -607,6 +598,11 @@ public class MainController {
 
         application.get().setStatus(status);
         jobApplicationRepository.save(application.get());
+        applicationSummaryRepository.findByApplicationId(applicationId).ifPresent(applicationSummary -> {
+            applicationSummary.setStatus(status);
+            applicationSummary.setState("Rejected".equals(status) ? "Closed" : "Active");
+            applicationSummaryRepository.save(applicationSummary);
+        });
         redirect.addFlashAttribute("success", "Status updated to \"" + status + "\".");
         return "redirect:/recruiter/applications";
     }
@@ -735,6 +731,92 @@ public class MainController {
         }
         return "redirect:/register?success";
     }
+
+    @GetMapping("/outsideJobApplicationCreation")
+    public String accessOutsideJobCreationPage(
+            Model model,
+            HttpSession session
+    )
+    {
+        //Checks
+        String email = (String) session.getAttribute("loggedInUserEmail");
+        if (email == null) {return "redirect:/login";}
+        if (isRecruiter(session)){return "redirect:/dashboard";}
+
+        model.addAttribute("outsideApplication", new OutsideJobPosting());
+        return "outsideApplicationCreation";
+    }
+
+    @PostMapping("/outsideJobApplicationCreation")
+    public String createOutsideJobApplication(OutsideJobPosting outsideJobPosting,
+                                              BindingResult result,
+                                              HttpSession session,
+                                              RedirectAttributes redirect)
+    {
+        //Checks
+        String email = (String) session.getAttribute("loggedInUserEmail");
+        if (email == null) {return "redirect:/login";}
+        if (isRecruiter(session)){return "redirect:/dashboard";}
+
+        if (result.hasErrors()) return "outsideApplicationCreation";
+
+        try {
+            outsideJobPostingService.createOutsideJobPosting(outsideJobPosting, email);
+        } catch (IllegalArgumentException e) {
+            result.reject("save.failed", e.getMessage());
+            return "outsideApplicationCreation";
+        }
+
+
+        outsideJobPostingService.createOutsideJobPosting(outsideJobPosting, email);
+        redirect.addFlashAttribute("success", "The outside job posting was successfully saved.");
+        return "redirect:/applications#outsideApplication";
+    }
+
+    // Same states you already use in ApplicationSummary ("Active" / "Closed")
+    private static final List<String> OUTSIDE_STATES = List.of("Active", "Closed");
+
+    @PostMapping("/outsideJobPostings/{id}/state")
+    public String updateStateOfOutsideApplication(@PathVariable Long id,
+                                                  @RequestParam("state") String state,
+                                                  HttpSession session,
+                                                  RedirectAttributes redirect)
+    {
+        //Checks
+        String email = (String) session.getAttribute("loggedInUserEmail");
+        if (email == null) {return "redirect:/login";}
+        if (isRecruiter(session)){return "redirect:/dashboard";}
+
+        if (!OUTSIDE_STATES.contains(state)) {
+            redirect.addFlashAttribute("error", "Please choose a valid state.");
+            return "redirect:/applications#outsideApplication";
+        }
+
+        try {
+            outsideJobPostingService.updateState(state, id, email);
+            redirect.addFlashAttribute("success", "State updated to \"" + state + "\".");
+        } catch (IllegalArgumentException e) {
+            redirect.addFlashAttribute("error", e.getMessage());
+        }
+        return "redirect:/applications#outsideApplication";
+    }
+
+    @PostMapping("/outsideJobPosting/{id}/delete")
+    public String deleteOutsideApplication(@PathVariable Long id,
+                                           HttpSession session,
+                                           RedirectAttributes redirect)
+    {
+        //Checks
+        String email = (String) session.getAttribute("loggedInUserEmail");
+        if (email == null) {return "redirect:/login";}
+        if (isRecruiter(session)){return "redirect:/dashboard";}
+
+        outsideJobPostingService.deleteOutsideJobPosting(id,email);
+
+        return "redirect:/applications#outsideApplication";
+    }
+
+
 
     @GetMapping("/jobs")
     public String showJobs(

@@ -39,7 +39,6 @@ public class GlobalExceptionHandler {
         return page;
     }
 
-
 @ExceptionHandler(AsyncRequestNotUsableException.class)
 @ResponseBody
 public void handleDisconnectedSseClient(

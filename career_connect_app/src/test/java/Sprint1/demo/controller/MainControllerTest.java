@@ -6,13 +6,8 @@ import Sprint1.demo.model.JobListing;
 import Sprint1.demo.model.JobListingForm;
 import Sprint1.demo.model.Resume;
 import Sprint1.demo.model.User;
-import Sprint1.demo.repository.ApplicationSummaryRepository;
-import Sprint1.demo.repository.JobApplicationRepository;
-import Sprint1.demo.repository.JobRepository;
-import Sprint1.demo.service.JobPostingService;
-import Sprint1.demo.service.NotificationService;
-import Sprint1.demo.service.ResumeService;
-import Sprint1.demo.service.UserService;
+import Sprint1.demo.repository.*;
+import Sprint1.demo.service.*;
 import jakarta.servlet.http.HttpSession;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -42,6 +37,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.any;
 import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 
 @ExtendWith(MockitoExtension.class)
 class MainControllerTest {
@@ -55,12 +51,14 @@ class MainControllerTest {
     @Mock private RedirectAttributes redirectAttributes;
     @Mock private ApplicationSummaryRepository applicationSummaryRepository;
     @Mock private NotificationService notificationService;
+    @Mock private OutsideJobPostingService outsideJobPostingService;
+    @Mock private OutsideJobPostingRepository outsideJobPostingRepository;
 
     private MainController controller;
 
     @BeforeEach
     void setUp() {
-        controller = new MainController(userService, jobPostingService, jobApplicationRepository, jobRepository, resumeService, applicationSummaryRepository, notificationService);
+        controller = new MainController(userService, jobPostingService, jobApplicationRepository, jobRepository, resumeService, applicationSummaryRepository, notificationService, outsideJobPostingRepository, outsideJobPostingService);
         User recruiter = new User();
         recruiter.setRole("RECRUITER");
         lenient().when(session.getAttribute("loggedInUserEmail")).thenReturn("recruiter@example.com");
@@ -108,6 +106,24 @@ class MainControllerTest {
     }
 
     @Test
+    void recruiterApplicationFilterRejectsAnInvalidSubmittedDateRange() {
+        JobListing activeJob = job(10L, false);
+        JobApplication application = application(activeJob, "Applied", LocalDate.of(2026, 11, 15));
+        when(jobApplicationRepository.findByJobListing_Recruiter_EmailOrderBySubmittedAtDesc("recruiter@example.com"))
+                .thenReturn(List.of(application));
+        when(jobPostingService.getJobListingsForRecruiter("recruiter@example.com")).thenReturn(List.of(activeJob));
+        ExtendedModelMap model = new ExtendedModelMap();
+
+        String view = controller.showRecruiterApplications("", null,
+                LocalDate.of(2026, 11, 20), LocalDate.of(2026, 11, 15), session, model);
+
+        assertEquals("recruiter-applications", view);
+        assertEquals(0, model.getAttribute("displayedApplications"));
+        assertTrue(((Map<?, ?>) model.getAttribute("applicationsByJob")).isEmpty());
+        assertEquals("The start date must be on or before the end date.", model.getAttribute("filterError"));
+    }
+
+    @Test
     void recruiterCanUpdateAnOwnedApplicationStatus() {
         JobApplication application = new JobApplication();
         application.setStatus("Applied");
@@ -120,6 +136,77 @@ class MainControllerTest {
         assertEquals("Interview", application.getStatus());
         verify(jobApplicationRepository).save(application);
         verify(redirectAttributes).addFlashAttribute("success", "Status updated to \"Interview\".");
+    }
+
+    @Test
+    void recruiterCannotUpdateAnApplicationOwnedBySomeoneElse() {
+        when(jobApplicationRepository.findByIdAndJobListing_Recruiter_Email(99L, "recruiter@example.com"))
+                .thenReturn(Optional.empty());
+
+        String view = controller.updateApplicationStatus(99L, "Interview", session, redirectAttributes);
+
+        assertEquals("redirect:/recruiter/applications", view);
+        verify(jobApplicationRepository, never()).save(any(JobApplication.class));
+        verifyNoInteractions(applicationSummaryRepository);
+        verify(redirectAttributes).addFlashAttribute("error", "That application could not be found.");
+    }
+
+    @Test
+    void recruiterRejectingAnApplicationClosesAndSavesItsHistorySummary() {
+        JobApplication application = new JobApplication();
+        application.setStatus("Under Review");
+        ApplicationSummary summary = new ApplicationSummary();
+        summary.setStatus("Under Review");
+        summary.setState("Active");
+        when(jobApplicationRepository.findByIdAndJobListing_Recruiter_Email(99L, "recruiter@example.com"))
+                .thenReturn(Optional.of(application));
+        when(applicationSummaryRepository.findByApplicationId(99L)).thenReturn(Optional.of(summary));
+
+        String view = controller.updateApplicationStatus(99L, "Rejected", session, redirectAttributes);
+
+        assertEquals("redirect:/recruiter/applications", view);
+        assertEquals("Rejected", application.getStatus());
+        assertEquals("Rejected", summary.getStatus());
+        assertEquals("Closed", summary.getState());
+        verify(jobApplicationRepository).save(application);
+        verify(applicationSummaryRepository).save(summary);
+    }
+
+    @Test
+    void recruiterUpdatingToOfferedKeepsTheHistorySummaryActive() {
+        JobApplication application = new JobApplication();
+        application.setStatus("Under Review");
+        ApplicationSummary summary = new ApplicationSummary();
+        summary.setStatus("Under Review");
+        summary.setState("Active");
+        when(jobApplicationRepository.findByIdAndJobListing_Recruiter_Email(99L, "recruiter@example.com"))
+                .thenReturn(Optional.of(application));
+        when(applicationSummaryRepository.findByApplicationId(99L)).thenReturn(Optional.of(summary));
+
+        String view = controller.updateApplicationStatus(99L, "Offered", session, redirectAttributes);
+
+        assertEquals("redirect:/recruiter/applications", view);
+        assertEquals("Offered", application.getStatus());
+        assertEquals("Offered", summary.getStatus());
+        assertEquals("Active", summary.getState());
+        verify(jobApplicationRepository).save(application);
+        verify(applicationSummaryRepository).save(summary);
+    }
+
+    @Test
+    void recruiterCannotSaveAnInvalidApplicationStatus() {
+        JobApplication application = new JobApplication();
+        application.setStatus("Applied");
+        when(jobApplicationRepository.findByIdAndJobListing_Recruiter_Email(99L, "recruiter@example.com"))
+                .thenReturn(Optional.of(application));
+
+        String view = controller.updateApplicationStatus(99L, "Hired", session, redirectAttributes);
+
+        assertEquals("redirect:/recruiter/applications", view);
+        assertEquals("Applied", application.getStatus());
+        verify(jobApplicationRepository, never()).save(any(JobApplication.class));
+        verifyNoInteractions(applicationSummaryRepository);
+        verify(redirectAttributes).addFlashAttribute("error", "Please choose a valid status.");
     }
 
     @Test
@@ -183,15 +270,33 @@ class MainControllerTest {
         when(userService.findByEmail("seeker@example.com")).thenReturn(Optional.of(seeker));
         when(jobApplicationRepository.findByApplicant_EmailOrderBySubmittedAtDesc("seeker@example.com"))
                 .thenReturn(List.of(current, past));
-        when(applicationSummaryRepository.search("seeker@example.com", null, "", null, null, null))
+        when(applicationSummaryRepository.search("seeker@example.com", "", null, null, null, null))
                 .thenReturn(List.of(currentSummary, pastSummary));
         ExtendedModelMap model = new ExtendedModelMap();
 
-        String view = controller.myApplications(null, null, null, null, null, session, model);
+        String view = controller.myApplications(null, null, null, null, null, null, null, null, null, null, session, model);
 
         assertEquals("/submitted-applications", view);
         assertEquals(List.of(current, past), model.getAttribute("applications"));
         assertEquals(List.of(currentSummary, pastSummary), model.getAttribute("applicationSummaries"));
+    }
+
+    @Test
+    void unauthenticatedVisitorCannotDownloadApplicantDocuments() throws Exception {
+        when(session.getAttribute("loggedInUserEmail")).thenReturn(null);
+
+        assertEquals(403, controller.downloadApplicantResume(75L, session).getStatusCode().value());
+        assertEquals(403, controller.downloadApplicantCoverLetter(75L, session).getStatusCode().value());
+        verifyNoInteractions(jobApplicationRepository);
+    }
+
+    @Test
+    void recruiterCannotDownloadApplicantDocumentsFromAnotherRecruitersPosting() throws Exception {
+        when(jobApplicationRepository.findByIdAndJobListing_Recruiter_Email(75L, "recruiter@example.com"))
+                .thenReturn(Optional.empty());
+
+        assertEquals(404, controller.downloadApplicantResume(75L, session).getStatusCode().value());
+        assertEquals(404, controller.downloadApplicantCoverLetter(75L, session).getStatusCode().value());
     }
 
     @Test
@@ -328,4 +433,8 @@ class MainControllerTest {
         application.setSubmittedAt(submittedDate);
         return application;
     }
+
+
+
+
 }
