@@ -8,6 +8,7 @@ import org.springframework.data.jpa.repository.EntityGraph;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
+//class saved job again
 
 public interface SavedJobRepository
         extends JpaRepository<SavedJob, Long> {

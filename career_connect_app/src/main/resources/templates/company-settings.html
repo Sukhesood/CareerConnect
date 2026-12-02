@@ -1,13 +1,313 @@
+
 <!DOCTYPE html>
-<html lang="en" xmlns:th="http://www.thymeleaf.org">
-<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>CareerConnect - Company Profile</title><link rel="stylesheet" th:href="@{/css/feature3.css}"></head>
-<body><header th:replace="~{fragments :: header-recruiter}"></header>
-<main class="feature-container"><h1>Company Profile</h1><p class="feature-lead">Edit the company linked to your recruiter account.</p>
-<div class="feature-card"><form class="feature-form" th:action="@{/recruiter/company}" th:object="${company}" method="post">
-    <label for="name">Company Name</label><input id="name" type="text" th:field="*{name}" required>
-    <label for="contactEmail">Company Contact Email</label><input id="contactEmail" type="email" th:field="*{contactEmail}" required>
-    <label for="website">Website</label><input id="website" type="text" th:field="*{website}">
-    <label for="description">Description</label><textarea id="description" th:field="*{description}" rows="5"></textarea>
-    <button class="feature-button" type="submit">Save Company</button>
-</form></div></main><footer th:replace="~{fragments :: footer}"></footer></body></html>
+<html lang="en"
+      xmlns:th="http://www.thymeleaf.org">
+
+<head>
+    <meta charset="UTF-8">
+
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1">
+
+    <title>CareerConnect - Company Profile</title>
+
+    <link rel="stylesheet"
+          th:href="@{/css/feature3.css}">
+
+    <style>
+        .verification-badge {
+            display: inline-block;
+            padding: 6px 12px;
+            border-radius: 20px;
+            font-weight: bold;
+            font-size: 14px;
+        }
+
+        .verified {
+            background: #e8f1ff;
+            color: #1877f2;
+        }
+
+        .pending {
+            background: #fff3cd;
+            color: #856404;
+        }
+
+        .unverified {
+            background: #eeeeee;
+            color: #666666;
+        }
+
+        .rejected {
+            background: #f8d7da;
+            color: #842029;
+        }
+
+        .success-message {
+            background: #d1e7dd;
+            color: #0f5132;
+            padding: 12px;
+            border-radius: 6px;
+            margin-bottom: 15px;
+        }
+
+        .error-message {
+            background: #f8d7da;
+            color: #842029;
+            padding: 12px;
+            border-radius: 6px;
+            margin-bottom: 15px;
+        }
+
+        .feature-form input[readonly] {
+            background: #f1f5f9;
+            color: #64748b;
+        }
+    </style>
+</head>
+
+<body>
+
+<header th:replace="~{fragments :: header-recruiter}">
+</header>
+
+<main class="feature-container">
+
+    <h1>Company Profile</h1>
+	<div class="feature-card"
+	     th:if="${company.id == null}">
+
+	    <h2>Join an Existing Company</h2>
+
+	    <p>
+	        Already working for a company?
+	        Request to join a verified company on CareerConnect.
+	    </p>
+
+	    <a class="feature-button"
+	       th:href="@{/recruiter/company/join}">
+
+	        Join Company
+
+	    </a>
+
+	</div>
+    <p class="feature-lead">
+        Manage your company information and verification.
+    </p>
+
+    <!-- Success message -->
+
+    <div class="success-message"
+         th:if="${success != null}"
+         th:text="${success}">
+    </div>
+
+    <!-- Error message -->
+
+    <div class="error-message"
+         th:if="${error != null}"
+         th:text="${error}">
+    </div>
+
+    <!-- Company Information -->
+
+    <div class="feature-card">
+
+        <h2>Company Information</h2>
+
+        <form class="feature-form"
+              th:action="@{/recruiter/company}"
+              th:object="${company}"
+              method="post">
+
+            <label for="name">Company Name</label>
+
+            <input id="name"
+                   type="text"
+                   th:field="*{name}"
+                   th:readonly="${company.verificationStatus.name() == 'VERIFIED'
+                       or company.verificationStatus.name() == 'PENDING'
+                       or company.verificationStatus.name() == 'SUSPENDED'}"
+                   required>
+
+            <label for="contactEmail">
+                Company Contact Email
+            </label>
+
+            <input id="contactEmail"
+                   type="email"
+                   th:field="*{contactEmail}"
+                   th:readonly="${company.verificationStatus.name() == 'VERIFIED'
+                       or company.verificationStatus.name() == 'PENDING'
+                       or company.verificationStatus.name() == 'SUSPENDED'}"
+                   required>
+
+            <label for="website">Website</label>
+
+            <input id="website"
+                   type="text"
+                   th:field="*{website}"
+                   th:readonly="${company.verificationStatus.name() == 'VERIFIED'
+                       or company.verificationStatus.name() == 'PENDING'
+                       or company.verificationStatus.name() == 'SUSPENDED'}">
+
+            <label for="description">Description</label>
+
+            <textarea id="description"
+                      th:field="*{description}"
+                      rows="5"
+                      maxlength="1000">
+            </textarea>
+
+            <button class="feature-button"
+                    type="submit">
+
+                Save Company
+
+            </button>
+
+        </form>
+
+    </div>
+
+    <!-- Company Verification -->
+
+    <div class="feature-card">
+
+        <h2>Company Verification</h2>
+
+        <p>
+            Verification helps job seekers identify
+            legitimate companies on CareerConnect.
+        </p>
+
+        <p>
+            <strong>Verification Status:</strong>
+
+            <span class="verification-badge verified"
+                  th:if="${company.verified}">
+                &#10004; Verified Company
+            </span>
+
+            <span class="verification-badge pending"
+                  th:if="${company.verificationStatus.name() == 'PENDING'}">
+                Pending Approval
+            </span>
+
+            <span class="verification-badge unverified"
+                  th:if="${company.verificationStatus.name() == 'UNVERIFIED'}">
+                Unverified
+            </span>
+
+            <span class="verification-badge rejected"
+                  th:if="${company.verificationStatus.name() == 'REJECTED'}">
+                Rejected
+            </span>
+
+            <span class="verification-badge rejected"
+                  th:if="${company.verificationStatus.name() == 'SUSPENDED'}">
+                Suspended
+            </span>
+
+        </p>
+
+        <!-- Company must be saved first -->
+
+        <div class="feature-alert"
+             th:if="${company.id == null}">
+
+            Please save your company information
+            before requesting verification.
+
+        </div>
+
+        <!-- Verification request form -->
+
+        <form class="feature-form"
+              th:if="${company.id != null
+                  and (company.verificationStatus.name() == 'UNVERIFIED'
+                  or company.verificationStatus.name() == 'REJECTED')}"
+              th:action="@{/recruiter/company/verify}"
+              method="post">
+
+           
+            <label for="registrationNumber">
+                Business Registration Number
+            </label>
+
+            <input id="registrationNumber"
+                   name="registrationNumber"
+                   type="text"
+                   th:value="${company.registrationNumber}"
+                   maxlength="100"
+                   required>
+
+            <button class="feature-button"
+                    type="submit">
+
+                Request Verification
+
+            </button>
+
+        </form>
+
+        <!-- Display submitted information -->
+
+		<div th:if="${company.registrationNumber != null}">
+
+		    <p>
+		        <strong>Registration Number:</strong>
+		        <span th:text="${company.registrationNumber}">
+		        </span>
+		    </p>
+
+		</div>
+
+        <!-- Pending verification -->
+
+        <div class="feature-alert"
+             th:if="${company.verificationStatus.name() == 'PENDING'}">
+
+            Your verification request has been submitted.
+            Please wait for administrator approval.
+
+        </div>
+
+        <!-- Approved company -->
+
+        <div class="success-message"
+             th:if="${company.verified}">
+
+            Your company has been verified
+            by CareerConnect.
+
+        </div>
+
+    </div>
+
+</main>
+<div class="feature-card"
+     th:if="${company.verified
+              and isCompanyRepresentative == true}">
+
+    <h2>Recruiter Management</h2>
+
+    <p>
+        Review and approve recruiters requesting
+        to join your company.
+    </p>
+
+    <a class="feature-button"
+       th:href="@{/recruiter/company/join/manage}">
+
+        Manage Recruiters
+
+    </a>
+
+</div>
+<footer th:replace="~{fragments :: footer}">
+</footer>
+
+</body>
+</html>

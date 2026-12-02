@@ -1,7 +1,7 @@
 package Sprint1.demo.model;
 
 import jakarta.persistence.*;
-
+//class saved job again
 @Entity
 @Table(
     name = "saved_jobs",

@@ -40,7 +40,14 @@
                class="nav-link">
                 My Profile
             </a>
+			<a th:if="${session.loggedInUserEmail != null
+			        and @adminService.isAdmin(session.loggedInUserEmail)}"
+			   th:href="@{/admin/companies}"
+			   class="nav-link admin-link">
 
+			    Admin Dashboard
+
+			</a>
             <a th:href="@{/logout}"
                class="logout-btn">
                 Sign Out
@@ -81,6 +88,14 @@
 		                    th:attr="data-count-url=@{/notifications/api/unread-count},data-stream-url=@{/notifications/stream},data-notifications-url=@{/notifications}"
 		                    aria-label="unread notifications">0</span>
 		            </a>
+					<a th:if="${session.loggedInUserEmail != null
+					        and @adminService.isAdmin(session.loggedInUserEmail)}"
+					   th:href="@{/admin/companies}"
+					   class="nav-link admin-link">
+
+					    Admin Dashboard
+
+					</a>
 
         <a th:href="@{/logout}"
            class="logout-btn">
@@ -90,7 +105,89 @@
 	  <script th:src="@{/js/notifications-live.js}" defer></script>
 	
 </header>
+<!-- ERROR PAGE HEADER -->
 
+<header th:fragment="header-error">
+
+    <link rel="stylesheet"
+          th:href="@{/css/layout.css}">
+
+    <div class="header-inner">
+
+        <a class="header-brand"
+           th:href="@{/}"
+           aria-label="CareerConnect home">
+
+            <img th:src="@{/images/logo-mark.png}"
+                 alt="">
+
+            <span>CareerConnect</span>
+
+        </a>
+
+    </div>
+
+    <nav class="header-nav"
+         th:if="${session.loggedInUserEmail != null}">
+
+        <a th:href="@{/dashboard}"
+           class="nav-link">
+
+            Dashboard
+
+        </a>
+
+        <a th:href="@{/profile}"
+           class="nav-link">
+
+            My Profile
+
+        </a>
+
+        <a th:href="@{/logout}"
+           class="logout-btn">
+
+            Sign Out
+
+        </a>
+
+    </nav>
+
+</header>
+<!-- ADMIN HEADER -->
+
+<header th:fragment="header-admin">
+
+    <link rel="stylesheet" th:href="@{/css/layout.css}">
+
+    <div class="header-inner">
+        <a class="header-brand"
+           th:href="@{/admin/companies}">
+
+            <img th:src="@{/images/logo-mark.png}" alt="">
+            <span>CareerConnect</span>
+
+        </a>
+    </div>
+
+    <nav class="header-nav"
+         th:if="${session.loggedInUserEmail != null}">
+
+        <a th:href="@{/admin/companies}"
+           class="nav-link">
+            Company Management
+        </a>
+
+        
+
+        <a th:href="@{/logout}"
+           class="logout-btn">
+            Sign Out
+        </a>
+
+    </nav>
+
+</header>
 <!-- COMMON FOOTER -->
 
 <footer th:fragment="footer">
