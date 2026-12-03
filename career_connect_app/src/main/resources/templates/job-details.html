@@ -38,8 +38,18 @@
         label { display: block; margin: 14px 0 6px; color: var(--muted); font-size: 14px; font-weight: 700; }
         select, input[type="file"] { max-width: 100%; font: inherit; }
         select { width: 100%; max-width: 420px; padding: 9px 10px; border: 1px solid var(--border); border-radius: 6px; background: white; }
-        .apply-button { margin-top: 20px; border: 0; border-radius: 6px; background: var(--blue); color: white; padding: 11px 18px; font: inherit; font-weight: 800; cursor: pointer; }
+        .apply-button, .ai-button { height: 46px; box-sizing: border-box; margin-top: 20px; padding: 0 18px; border: 1px solid var(--blue); border-radius: 6px; font: inherit; font-weight: 800; cursor: pointer; }
+        /* Submit: blue with white text */
+        .apply-button { background: var(--blue); color: white; }
         .apply-button:hover { background: #244b77; }
+            /* Cover letter box: same look as the resume dropdown, but wider */
+          textarea {display: block; width: 100%; max-width: 640px; padding: 10px; border: 1px solid var(--border); border-radius: 6px; font: inherit; background: white; box-sizing: border-box; }
+         /* "Write with AI" button: blue outline so it looks different from the Submit button */
+         .ai-button { background: white; color: var(--blue); }
+         .ai-button:hover { background: #eef3f9; }
+         /* "Generating..." message */
+         .letter-status { margin: 8px 0 0; color: var(--muted); font-size: 14px; } 
+         .hint { margin: 0 0 6px; color: var(--muted); font-size: 13px; }
         @media (max-width: 600px) { header { padding: 0 20px; } main { padding: 28px 18px; } .card { padding: 21px; } .top { flex-direction: column; } }
     </style>
 </head>
@@ -76,8 +86,18 @@
             <input th:if="${#lists.isEmpty(resumes)}" type="hidden" name="resumeId" value=""><p class="notice" th:if="${#lists.isEmpty(resumes)}">Upload a resume on your Profile before applying.</p>
             <label th:if="${job.coverLetterRequired}" for="coverLetter">Upload cover letter (PDF or DOCX, max 4 MB)</label>
             <input th:if="${job.coverLetterRequired}" id="coverLetter" name="coverLetter" type="file" accept=".pdf,.docx" required>
-            <button class="apply-button" type="submit">Submit application</button>
-        </form>
+<!-- Cover letter section: the seeker can ask the AI for a draft, then edit it -->
+<label for="coverLetterText">Cover letter</label>
+<p class="hint">Optional. Write your own or let the AI draft one from the resume you chose.</p>
+<p class="hint" th:if="${job.coverLetterRequired}">Then click "Convert to PDF" to attach it, or upload your own file above.</p>
+<textarea id="coverLetterText" name="coverLetterText" rows="10" placeholder="Click Write with AI to get a draft, or write your own"></textarea>
+<button type="button" id="generateLetterBtn" class="ai-button"
+        th:attr="data-url=@{/job_postings/{id}/cover-letter/draft(id=${job.id})}">Write with AI</button>
+<button type="button" id="convertPdfBtn" class="ai-button" th:if="${job.coverLetterRequired}"
+        th:attr="data-url=@{/cover-letter/pdf}">Convert to PDF</button>
+<button class="apply-button" type="submit">Submit application</button>
+<p id="letterStatus" class="letter-status" style="display:none;"></p>
+  </form>
 		<form th:action="@{/saved-jobs/{id}/save(id=${job.id})}"
 		      method="post">
 
@@ -86,7 +106,85 @@
 		    </button>
 
 		</form></section>
-    </article>
+     </article>
 </main>
+<body>
+<script>
+    const statusLine = document.getElementById("letterStatus");
+    const box = document.getElementById("coverLetterText");
+    const coverLetterFile = document.getElementById("coverLetter");
+
+    // If the letter changes after it was converted, remove the old PDF so a stale one is not sent
+    function clearOldPdf() {
+        if (coverLetterFile && coverLetterFile.files.length > 0
+                && coverLetterFile.files[0].name === "cover-letter.pdf") {
+            coverLetterFile.value = "";
+            statusLine.style.display = "none";
+        }
+    }
+    box.addEventListener("input", clearOldPdf);
+
+    function showStatus(message) {
+        statusLine.textContent = message;
+        statusLine.style.display = "block";
+    }
+
+       // "Write with AI": ask the server for a draft (using the chosen resume) and put it in the box
+    document.getElementById("generateLetterBtn").addEventListener("click", async function () {
+        const resumeSelect = document.getElementById("resumeId");
+        const resumeId = resumeSelect ? resumeSelect.value : "";
+        const url = this.dataset.url + "?resumeId=" + encodeURIComponent(resumeId);
+        let failureMessage = "Could not generate a letter. Please try again.";
+
+        showStatus("Generating...");
+
+        try {
+            const response = await fetch(url);
+            if (response.status === 400) {
+                failureMessage = await response.text();   // for example: fill in your profile first
+            }
+            if (!response.ok) {
+                throw new Error("Request failed");
+            }
+            box.value = await response.text();
+            clearOldPdf();
+            statusLine.style.display = "none";
+        } catch (error) {
+            showStatus(failureMessage);
+        }
+    });
+
+    // "Convert to PDF": turn the text in the box into a PDF and attach it to the file upload
+    const convertButton = document.getElementById("convertPdfBtn");
+    if (convertButton) {
+        convertButton.addEventListener("click", async function () {
+            const text = box.value.trim();
+            if (text === "") {
+                showStatus("Write or generate a letter first.");
+                return;
+            }
+
+            showStatus("Creating the PDF...");
+
+            try {
+                const response = await fetch(this.dataset.url, {
+                    method: "POST",
+                    body: new URLSearchParams({ text: text })
+                });
+                if (!response.ok) {
+                    throw new Error("Request failed");
+                }
+                const blob = await response.blob();
+                const file = new File([blob], "cover-letter.pdf", { type: "application/pdf" });
+                const transfer = new DataTransfer();
+                transfer.items.add(file);
+                document.getElementById("coverLetter").files = transfer.files;
+                showStatus("Done: cover-letter.pdf is attached.");
+            } catch (error) {
+                showStatus("Could not create the PDF. Please try again.");
+            }
+        });
+    }
+</script>
 </body>
 </html>
