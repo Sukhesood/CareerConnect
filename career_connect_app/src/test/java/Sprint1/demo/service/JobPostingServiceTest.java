@@ -43,23 +43,36 @@ class JobPostingServiceTest {
     @InjectMocks
     private JobPostingService jobPostingService;
 
-    @Test
-    void deletingAnExpiredPostingArchivesItAndKeepsItsApplicationsUntouched() {
-        JobListing job = new JobListing();
-        job.setId(42L);
-        job.setDeadline(LocalDate.now().minusDays(1));
-        JobApplication firstApplication = new JobApplication();
-        firstApplication.setStatus("Applied");
-        JobApplication secondApplication = new JobApplication();
-        secondApplication.setStatus("Under Review");
+   @Test
+void deletingAnExpiredPostingRejectsApplicationsAndArchivesJob() {
 
-        jobPostingService.deleteJobListing(job);
+    JobListing job = new JobListing();
+    job.setId(42L);
+    job.setDeadline(LocalDate.now().minusDays(1));
 
-        assertTrue("Applied".equals(firstApplication.getStatus()));
-        assertTrue("Under Review".equals(secondApplication.getStatus()));
-        verifyNoInteractions(jobApplicationRepository);
-        verify(jobRepository).archiveById(42L);
-    }
+    JobApplication firstApplication = new JobApplication();
+    firstApplication.setStatus("Applied");
+
+    JobApplication secondApplication = new JobApplication();
+    secondApplication.setStatus("Under Review");
+
+    List<JobApplication> applications =
+        List.of(firstApplication, secondApplication);
+
+    when(jobApplicationRepository.findByJobListing_Id(42L))
+        .thenReturn(applications);
+
+    jobPostingService.deleteJobListing(job);
+
+    assertEquals("Rejected", firstApplication.getStatus());
+    assertEquals("Rejected", secondApplication.getStatus());
+
+    assertTrue(job.isDeleted());
+
+    verify(jobApplicationRepository).findByJobListing_Id(42L);
+    verify(jobApplicationRepository).saveAll(applications);
+    verify(jobRepository).save(job);
+}
 
     @Test
     void toFormCopiesAJobListingForRecruiterEditing() {

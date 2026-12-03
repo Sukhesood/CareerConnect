@@ -210,8 +210,58 @@
                 You have 3 job postings.
             </p>
         </div>
-        <a class="btn btn-primary" th:href="@{/job_posting_creation}">+ Post a new job</a>
+
+		<a class="btn btn-primary"
+		   th:if="${canPublishJobs}"
+		   th:href="@{/job_posting_creation}">
+
+		    + Post a new job
+
+		</a>
+
+		<span class="btn btn-secondary"
+		      th:unless="${canPublishJobs}"
+		      style="opacity: 0.5; cursor: not-allowed;"
+		      aria-disabled="true">
+
+		    &#128274; Post a new job
+
+		</span>
+
     </section>
+
+	<div th:unless="${canPublishJobs}"
+	     style="background: #fff3cd;
+	            color: #856404;
+	            border: 1px solid #ffe69c;
+	            border-radius: 8px;
+	            padding: 20px;
+	            margin-bottom: 20px;">
+
+	    <h3>Recruiter Verification Required</h3>
+
+		<p>
+		    You must be an authorized recruiter of
+		    a verified company before publishing
+		    job postings.
+		</p>
+
+	    <a class="btn btn-secondary"
+	       th:href="@{/recruiter/company}">
+
+	        Company Profile
+
+	    </a>
+
+	    <a class="btn btn-primary"
+	       th:href="@{/profile}">
+
+	        Recruiter Verification
+
+	    </a>
+
+	</div>
+
 
     <!-- Flash message, e.g. after creating or editing a posting -->
     <div class="notice" role="status" th:if="${success}" th:text="${success}">Listing published.</div>

@@ -359,6 +359,91 @@
 
     <!-- RESUME MANAGEMENT -->
 
+	<!-- RECRUITER VERIFICATION -->
+	<!-- RECRUITER VERIFICATION -->
+
+	<section class="card" th:if="${isRecruiter}">
+
+	    <h2>Recruiter Verification</h2>
+
+	    <!-- Verified recruiter -->
+
+	    <div th:if="${user.recruiterVerified}">
+
+	        <p style="color: #1877f2;
+	                  font-weight: bold;
+	                  font-size: 18px;">
+
+	            <span style="display: inline-flex;
+	                         align-items: center;
+	                         justify-content: center;
+	                         background: #1877f2;
+	                         color: white;
+	                         border-radius: 50%;
+	                         width: 22px;
+	                         height: 22px;">
+
+	                &#10004;
+
+	            </span>
+
+	            Verified Recruiter
+
+	        </p>
+
+	        <p>
+	            <strong>Company:</strong>
+	            <span th:text="${user.company.name}"></span>
+	        </p>
+
+	        <p>
+	            <strong>Email:</strong>
+	            <span th:text="${user.email}"></span>
+	        </p>
+
+	        <p style="color: #198754;">
+	            You are an authorized recruiter
+	            of a verified company.
+	        </p>
+
+	    </div>
+
+	    <!-- Unverified recruiter -->
+
+	    <div th:unless="${user.recruiterVerified}">
+
+	        <p style="color: #b77900;
+	                  font-weight: bold;">
+
+	            Recruiter Not Verified
+
+	        </p>
+
+	        <p>
+	            Register a company or request to join
+	            an existing verified company.
+	        </p>
+
+	        <a class="btn"
+	           th:href="@{/recruiter/company}">
+
+	            Company Profile
+
+	        </a>
+
+	        <a class="btn"
+	           th:if="${user.company == null}"
+	           th:href="@{/recruiter/company/join}">
+
+	            Join Company
+
+	        </a>
+
+	    </div>
+
+	</section>
+
+
     <section class="card">
 
         <div class="resume-header">

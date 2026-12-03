@@ -1,11 +1,12 @@
  package Sprint1.demo.model;
 
  import jakarta.persistence.*;
+
  import jakarta.validation.constraints.Email;
  import jakarta.validation.constraints.NotBlank;
  import jakarta.validation.constraints.Pattern;
  import jakarta.validation.constraints.Size;
-
+ import java.util.Objects;
  @Entity
  @Table(name = "users")
  public class User {
@@ -137,6 +138,7 @@
          this.resumeData = resumeData;
      }
  
+ 
      @ManyToOne(fetch = FetchType.LAZY)
      @JoinColumn(name = "company_id")
      private Company company;
@@ -146,6 +148,49 @@
      }
 
      public void setCompany(Company company) {
-         this.company = company;
-     }
+
+    	    if (this.company == null
+    	            || company == null
+    	            || !Objects.equals(
+    	                    this.company.getId(),
+    	                    company.getId())) {
+
+    	        this.companyMembershipApproved = false;
+    	    }
+
+    	    this.company = company;
+    	}
+
+public boolean isRecruiterVerified() {
+
+    if (!"RECRUITER".equals(getRole())
+            || company == null
+            || !company.isVerified()) {
+
+        return false;
+    }
+
+    boolean isRepresentative =
+            getId() != null
+            && Objects.equals(
+                    company.getRepresentativeUserId(),
+                    getId());
+
+    return isRepresentative
+            || isCompanyMembershipApproved();
+}
+private Boolean companyMembershipApproved = false;
+
+public boolean isCompanyMembershipApproved() {
+
+    return Boolean.TRUE.equals(
+            companyMembershipApproved);
+}
+
+public void setCompanyMembershipApproved(
+        boolean approved) {
+
+    this.companyMembershipApproved = approved;
+}
+
  }

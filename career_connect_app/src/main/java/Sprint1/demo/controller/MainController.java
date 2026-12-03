@@ -1,10 +1,10 @@
-
 package Sprint1.demo.controller;
 
 import Sprint1.demo.model.*;
 import Sprint1.demo.repository.*;
 import Sprint1.demo.service.*;
 
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpSession;
 import jakarta.validation.Valid;
 
@@ -19,20 +19,28 @@ import org.springframework.ui.Model;
 import org.springframework.validation.BindingResult;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.format.annotation.DateTimeFormat;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.ModelAttribute;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
-
 
 import java.time.LocalDate;
 import java.net.MalformedURLException;
 
 import java.util.*;
 import java.util.stream.Collectors;
+import org.springframework.web.bind.WebDataBinder;
+import org.springframework.web.bind.annotation.InitBinder;
 
+import jakarta.security.auth.message.callback.PrivateKeyCallback.AliasRequest;
+import jakarta.servlet.http.HttpServletRequest;
 @Controller
 public class MainController {
+	private final NotificationService notificationService;
 	 private final UserService userService ;
-     private final NotificationService notificationService;
      private final ResumeService resumeService;
      private final JobPostingService jobPostingService;
 	 private final JobApplicationRepository jobApplicationRepository;
@@ -60,11 +68,10 @@ public class MainController {
            this.notificationService = notificationService;
            this.outsideJobPostingRepository = outsideJobPostingRepository;
            this.outsideJobPostingService = outsideJobPostingService;
-
        }
 
     private boolean isAuth(HttpSession session) {
-        return null != session.getAttribute("loggedInUserEmail");
+        return (null != session.getAttribute("loggedInUserEmail"));
     }
 
     private boolean isRecruiter(HttpSession session) {
@@ -86,37 +93,112 @@ public class MainController {
     }
 
 
-    @GetMapping({"/job_posting_creation"})
-    public String showJobPostingCreation(HttpSession session, Model model){
-        if (!isAuth(session)) return "redirect:/login";
-        if (!isRecruiter(session)) return "redirect:/dashboard";
-        model.addAttribute("jobListing", new JobListing());
-        return "job_posting_creation";
+@GetMapping("/job_posting_creation")
+public String showJobPostingCreation(
+        HttpSession session,
+        Model model,
+        RedirectAttributes redirect) {
+
+    if (!isAuth(session)) {
+        return "redirect:/login";
     }
 
-    @PostMapping({"/job_posting_creation"})
-    public String submitJobPosting(@Valid @ModelAttribute("jobListing") JobListingForm form, BindingResult result, HttpSession session,
-                                   RedirectAttributes redirect) {
-        if (!isAuth(session)) return "redirect:/login";
-        if (!isRecruiter(session)) return "redirect:/dashboard";
+    if (!isRecruiter(session)) {
+        return "redirect:/dashboard";
+    }
+
+    String email = (String) session.getAttribute(
+            "loggedInUserEmail");
+
+    try {
+
+        String companyName =
+                jobPostingService.getVerifiedCompanyName(
+                        email);
+
+        JobListingForm form = new JobListingForm();
+
+        form.setCompanyName(companyName);
+
+        model.addAttribute("jobListing", form);
+
+        return "job_posting_creation";
+
+    } catch (IllegalArgumentException e) {
+
+        redirect.addFlashAttribute(
+                "error", e.getMessage());
+
+        return "redirect:/my_job_postings";
+    }
+}
 
 
-        validateSalaryRange(form, result);
-        if (result.hasErrors()) {
-            return "job_posting_creation";
-        }
-        String email = (String) session.getAttribute("loggedInUserEmail");
+    @InitBinder("user")
+    public void initUserBinder(WebDataBinder binder) {
+
+        binder.setAllowedFields(
+                "firstName",
+                "lastName",
+                "phoneNumber",
+                "address",
+                "email",
+                "password"
+        );
+    }
+
+@PostMapping("/job_posting_creation")
+public String submitJobPosting(
+        @Valid @ModelAttribute("jobListing")
+        JobListingForm form,
+        BindingResult result,
+        HttpSession session,
+        RedirectAttributes redirect) {
+
+    if (!isAuth(session)) {
+        return "redirect:/login";
+    }
+
+    if (!isRecruiter(session)) {
+        return "redirect:/dashboard";
+    }
+
+    String email = (String) session.getAttribute(
+            "loggedInUserEmail");
+
+    try {
+
+      validateSalaryRange(form, result);
+
+if (result.hasErrors()) {
+    return "job_posting_creation";
+}
+
+form.setCompanyName(
+    jobPostingService.getVerifiedCompanyName(email));
+        
         if (email == null) {
             return "redirect:/login";
         }
 
+        jobPostingService.createJobListing(
+                form, email);
 
-        jobPostingService.createJobListing(form, email);
+        redirect.addFlashAttribute(
+                "success",
+                "The job listing was posted successfully.");
 
-
-        redirect.addFlashAttribute("success", "The job listing was posted successfully.");
         return "redirect:/job_posting_creation";
+
+    } catch (IllegalArgumentException e) {
+
+        redirect.addFlashAttribute(
+                "error", e.getMessage());
+
+        return "redirect:/my_job_postings";
     }
+}
+
 
     // US 3.5 (#37): dedicated page holding every job posting created by the logged-in recruiter
     @GetMapping({"/my_job_postings"})
@@ -133,42 +215,99 @@ public class MainController {
         model.addAttribute("jobListings", jobListings);
         model.addAttribute("applicationCounts", applicationCounts);
         model.addAttribute("today", LocalDate.now());
+        model.addAttribute(
+                "canPublishJobs",
+                jobPostingService.canPublishJobs(email));
         return "my_job_postings";
     }
 
     // US 3.3 (#35): open the job posting form pre-filled, so a recruiter can edit one of their own postings
-    @GetMapping("/job_posting/{id}/edit")
-    public String showEditJobPosting(@PathVariable Long id, HttpSession session, Model model,
-                                     RedirectAttributes redirect) {
-        if (!isAuth(session)) return "redirect:/login";
-        if (!isRecruiter(session)) return "redirect:/dashboard";
 
-        String email = (String) session.getAttribute("loggedInUserEmail");
-        Optional<JobListing> job = jobPostingService.getOwnedJobListing(id, email);
-        if (job.isEmpty()) {
-            redirect.addFlashAttribute("error", "That job posting could not be found.");
-            return "redirect:/my_job_postings";
-        }
+@GetMapping("/job_posting/{id}/edit")
+public String showEditJobPosting(
+        @PathVariable Long id,
+        HttpSession session,
+        Model model,
+        RedirectAttributes redirect) {
 
-        model.addAttribute("jobListing", jobPostingService.toForm(job.get()));
-        model.addAttribute("editingJobId", id);
-        return "job_posting_creation";
+    if (!isAuth(session)) {
+        return "redirect:/login";
     }
 
-    // US 3.3 (#35): save the changes; a recruiter can only update a posting they created
-    @PostMapping("/job_posting/{id}/edit")
-    public String submitEditJobPosting(@PathVariable Long id,
-                                       @Valid @ModelAttribute("jobListing") JobListingForm form, BindingResult result,
-                                       HttpSession session, Model model, RedirectAttributes redirect) {
-        if (!isAuth(session)) return "redirect:/login";
-        if (!isRecruiter(session)) return "redirect:/dashboard";
+    if (!isRecruiter(session)) {
+        return "redirect:/dashboard";
+    }
 
-        String email = (String) session.getAttribute("loggedInUserEmail");
-        Optional<JobListing> job = jobPostingService.getOwnedJobListing(id, email);
+    String email = (String) session.getAttribute(
+            "loggedInUserEmail");
+
+    try {
+
+        String companyName =
+                jobPostingService
+                    .getVerifiedCompanyName(email);
+
+        Optional<JobListing> job =
+                jobPostingService.getOwnedJobListing(
+                        id, email);
+
         if (job.isEmpty()) {
-            redirect.addFlashAttribute("error", "That job posting could not be found.");
+
+            redirect.addFlashAttribute(
+                    "error",
+                    "That job posting could not be found.");
+
             return "redirect:/my_job_postings";
         }
+
+        JobListingForm form =
+                jobPostingService.toForm(job.get());
+
+        form.setCompanyName(companyName);
+
+        model.addAttribute("jobListing", form);
+
+        model.addAttribute("editingJobId", id);
+
+        return "job_posting_creation";
+
+    } catch (IllegalArgumentException e) {
+
+        redirect.addFlashAttribute(
+                "error", e.getMessage());
+
+        return "redirect:/my_job_postings";
+    }
+}
+
+    // US 3.3 (#35): save the changes; a recruiter can only update a posting they created
+
+@PostMapping("/job_posting/{id}/edit")
+public String submitEditJobPosting(
+        @PathVariable Long id,
+        @Valid @ModelAttribute("jobListing")
+        JobListingForm form,
+        BindingResult result,
+        HttpSession session,
+        Model model,
+        RedirectAttributes redirect) {
+
+    if (!isAuth(session)) {
+        return "redirect:/login";
+    }
+
+    if (!isRecruiter(session)) {
+        return "redirect:/dashboard";
+    }
+
+    String email = (String) session.getAttribute(
+            "loggedInUserEmail");
+
+    try {
+
+        form.setCompanyName(
+                jobPostingService
+                    .getVerifiedCompanyName(email));
 
         validateSalaryRange(form, result);
         if (result.hasErrors()) {
@@ -176,10 +315,21 @@ public class MainController {
             return "job_posting_creation";
         }
 
-        jobPostingService.updateJobListing(job.get(), form);
-        redirect.addFlashAttribute("success", "Your job posting was updated.");
-        return "redirect:/my_job_postings";
+        jobPostingService.updateJobListing(
+                id, form, email);
+
+        redirect.addFlashAttribute(
+                "success",
+                "Your job posting was updated.");
+
+    } catch (IllegalArgumentException e) {
+
+        redirect.addFlashAttribute(
+                "error", e.getMessage());
     }
+
+    return "redirect:/my_job_postings";
+}
 
     private void validateSalaryRange(JobListingForm form, BindingResult result) {
         if (form.getSalaryMin() != null && form.getSalaryMax() != null
@@ -188,6 +338,7 @@ public class MainController {
                     "Maximum salary must be greater than or equal to the minimum salary.");
         }
     }
+
 
     @PostMapping("/job_posting/{id}/delete")
     public String deleteJobPosting(@PathVariable Long id, HttpSession session, RedirectAttributes redirect) {
@@ -213,33 +364,39 @@ public class MainController {
         return "login";
     }
 
-    @PostMapping("/login")
-    public String loginUser(
-            @RequestParam("email") String email,
-            @RequestParam("password") String password,
-            HttpSession session,
-            Model model) {
 
-        boolean isAuthenticated =
-                userService.authenticate(email, password);
 
-        if (isAuthenticated) {
+@PostMapping("/login")
+public String loginUser(
+        @RequestParam("email") String email,
+        @RequestParam("password") String password,
+        HttpSession session,
+        HttpServletRequest request,
+        Model model) {
 
-            session.setAttribute(
-                    "loggedInUserEmail",
-                    email);
+    boolean isAuthenticated =
+            userService.authenticate(email, password);
+
+    if (isAuthenticated) {
+
+        request.changeSessionId();
+        session.removeAttribute("adminCsrfToken");
+        session.removeAttribute("joinCompanyCsrfToken");
+       session.setAttribute(
+                "loggedInUserEmail",
+                email);
 
             return "redirect:/dashboard";
 
         } else {
 
-            model.addAttribute(
-                    "loginError",
-                    "Invalid email or password!");
+        model.addAttribute(
+                "loginError",
+                "Invalid email or password!");
 
-            return "login";
-        }
+        return "login";
     }
+}
 
     @GetMapping("/dashboard")
     public String showDashboard(HttpSession session, Model model) {
@@ -287,9 +444,6 @@ public class MainController {
         String email = (String) session.getAttribute("loggedInUserEmail");
         model.addAttribute("jobListings", jobPostingService.getAvailableJobListings(email));
         model.addAttribute("resumes", resumeService.list(email));
-
-
-
         return "job-postings";
     }
 
@@ -368,6 +522,7 @@ public class MainController {
             }
         }
         jobApplicationRepository.save(application);
+        notificationService.newApplicationSubmitted(application);
         redirect.addFlashAttribute("success", "Your application was submitted.");
         ApplicationSummary applicationSummary = createApplicationSummary(application, selectedJobListing, session);
         applicationSummaryRepository.save(applicationSummary);
@@ -535,9 +690,12 @@ public class MainController {
         List<JobApplication> applications = invalidDateRange ? List.of() : activeApplications.stream()
                 .filter(application -> selectedStatus.isEmpty() || selectedStatus.equals(application.getStatus()))
                 .filter(application -> jobId == null || jobId.equals(application.getJobListing().getId()))
-                .filter(application -> fromDate == null || (application.getSubmittedAt() != null && !application.getSubmittedAt().isBefore(fromDate)))
-                .filter(application -> toDate == null || (application.getSubmittedAt() != null && !application.getSubmittedAt().isAfter(toDate)))
-                .toList();
+            .filter(application -> fromDate == null ||
+    (application.getSubmittedAt() != null &&
+    !application.getSubmittedAt().isBefore(fromDate)))
+.filter(application -> toDate == null ||
+    (application.getSubmittedAt() != null &&
+    !application.getSubmittedAt().isAfter(toDate))).toList();
         Map<JobListing, List<JobApplication>> applicationsByJob = applications.stream().collect(Collectors.groupingBy(JobApplication::getJobListing, LinkedHashMap::new, Collectors.toList()));
         Map<JobListing, List<JobApplication>> deletedApplicationsByJob = deletedApplications.stream().collect(Collectors.groupingBy(JobApplication::getJobListing, LinkedHashMap::new, Collectors.toList()));
         Map<String, Long> statusCounts = new LinkedHashMap<>();
@@ -584,13 +742,29 @@ public class MainController {
             return "redirect:/recruiter/applications";
         }
 
-        application.get().setStatus(status);
-        jobApplicationRepository.save(application.get());
-        applicationSummaryRepository.findByApplicationId(applicationId).ifPresent(applicationSummary -> {
-            applicationSummary.setStatus(status);
-            applicationSummary.setState("Rejected".equals(status) ? "Closed" : "Active");
-            applicationSummaryRepository.save(applicationSummary);
-        });
+          JobApplication selectedApplication = application.get();
+
+     // Remember the previous status
+     String previousStatus = selectedApplication.getStatus();
+
+     // Update the application
+     selectedApplication.setStatus(status);
+
+     // Save changes
+     jobApplicationRepository.save(selectedApplication);
+applicationSummaryRepository.findByApplicationId(applicationId)
+    .ifPresent(applicationSummary -> {
+        applicationSummary.setStatus(status);
+        applicationSummary.setState(
+            "Rejected".equals(status) ? "Closed" : "Active"
+        );
+        applicationSummaryRepository.save(applicationSummary);
+    });
+     // Notify the job seeker only if the status changed
+     notificationService.applicationStatusChanged(
+             selectedApplication,
+             previousStatus
+     );
         redirect.addFlashAttribute("success", "Status updated to \"" + status + "\".");
         return "redirect:/recruiter/applications";
     }

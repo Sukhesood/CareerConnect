@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="en"
+      xmlns:th="http://www.thymeleaf.org">
+
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1">
+
+    <title>Manage Recruiters - CareerConnect</title>
+
+    <link rel="stylesheet"
+          th:href="@{/css/layout.css}">
+
+    <link rel="stylesheet"
+          th:href="@{/css/feature3.css}">
+
+    <style>
+
+        .approve-button {
+            background: #198754;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 6px;
+            cursor: pointer;
+        }
+
+        .reject-button {
+            background: #dc3545;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 6px;
+            cursor: pointer;
+        }
+
+        .request-actions {
+            display: flex;
+            gap: 12px;
+            margin-top: 15px;
+        }
+
+        .pending-status {
+            color: #856404;
+            font-weight: bold;
+        }
+
+        .success-message {
+            background: #d1e7dd;
+            color: #0f5132;
+            padding: 15px;
+            border-radius: 6px;
+            margin-bottom: 15px;
+        }
+
+        .error-message {
+            background: #f8d7da;
+            color: #842029;
+            padding: 15px;
+            border-radius: 6px;
+            margin-bottom: 15px;
+        }
+
+    </style>
+
+</head>
+
+<body>
+
+<header th:replace="~{fragments :: header-recruiter}">
+</header>
+
+<main class="feature-container">
+
+    <h1>Manage Recruiters</h1>
+
+    <p class="feature-lead">
+        Review recruiters requesting to join your company.
+        Only approve people authorized to represent
+        your company.
+    </p>
+
+    <!-- Success message -->
+
+    <div class="success-message"
+         th:if="${success != null}"
+         th:text="${success}">
+    </div>
+
+    <!-- Error message -->
+
+    <div class="error-message"
+         th:if="${error != null}"
+         th:text="${error}">
+    </div>
+
+    <h2>Pending Membership Requests</h2>
+
+    <div class="feature-card"
+         th:if="${#lists.isEmpty(requests)}">
+
+        No pending membership requests.
+
+    </div>
+
+    <div class="feature-card"
+         th:each="request : ${requests}">
+
+        <h2 th:text="${request.user.firstName
+                      + ' ' + request.user.lastName}">
+            Recruiter Name
+        </h2>
+
+        <p>
+            <strong>Email:</strong>
+            <span th:text="${request.user.email}">
+            </span>
+        </p>
+
+        <p>
+            <strong>User ID:</strong>
+            <span th:text="${request.user.id}">
+            </span>
+        </p>
+
+        <p>
+            <strong>Requested At:</strong>
+            <span th:text="${request.requestedAt}">
+            </span>
+        </p>
+
+        <p>
+            <strong>Status:</strong>
+
+            <span class="pending-status"
+                  th:text="${request.status}">
+            </span>
+        </p>
+
+        <form th:action="@{/recruiter/company/join/manage/{id}
+                         (id=${request.id})}"
+              method="post">
+
+            <input type="hidden"
+                   name="csrfToken"
+                   th:value="${csrfToken}">
+
+            <div class="request-actions">
+
+                <button class="approve-button"
+                        type="submit"
+                        name="decision"
+                        value="approve">
+
+                    Approve
+
+                </button>
+
+                <button class="reject-button"
+                        type="submit"
+                        name="decision"
+                        value="reject">
+
+                    Reject
+
+                </button>
+
+            </div>
+
+        </form>
+
+    </div>
+
+    <a class="feature-button"
+       th:href="@{/recruiter/company}">
+
+        Back to Company Profile
+
+    </a>
+
+</main>
+
+<footer th:replace="~{fragments :: footer}">
+</footer>
+
+</body>
+
+</html>

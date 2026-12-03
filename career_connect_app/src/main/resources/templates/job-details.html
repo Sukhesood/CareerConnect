@@ -1,11 +1,18 @@
 <!DOCTYPE html>
 <html lang="en" xmlns:th="http://www.thymeleaf.org">
-<head>
+<head>	<link rel="stylesheet"
+	      th:href="@{/css/verification.css}">
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>CareerConnect - Job Details</title>
     <link rel="icon" type="image/png" th:href="@{/images/logo-mark.png}">
     <style>
+		
+	
+	
+	
+	
+	
         :root { --blue: #2f5f96; --blue-light: #eaf1f8; --page: #f8f9fa; --text: #202124; --muted: #5f6368; --border: #d3deec; --warning: #8a4b00; }
         * { box-sizing: border-box; }
         body { margin: 0; background: var(--page); color: var(--text); font-family: "Trebuchet MS", "Segoe UI", Tahoma, Geneva, Verdana, sans-serif; }
@@ -43,7 +50,17 @@
 </header>
 <main>
     <article class="card">
-        <div class="top"><div><h1 th:text="${job.title}">Job title</h1><p class="company" th:text="${job.companyName}">Company</p><p class="meta" th:text="${job.location + ' · ' + job.workMode}">Montreal · Hybrid</p></div><span class="badge" th:text="${job.jobType}">Full-time</span></div>
+        <div class="top"><div><h1 th:text="${job.title}">Job title</h1>		<p class="company">
+
+		    <span th:replace="~{verification-fragments
+		            :: companyName(${job})}">
+		    </span>
+
+		</p>
+
+		<div th:replace="~{verification-fragments
+		        :: verificationDetails(${job})}">
+		</div><p class="meta" th:text="${job.location + ' · ' + job.workMode}">Montreal · Hybrid</p></div><span class="badge" th:text="${job.jobType}">Full-time</span></div>
         <div class="details">
             <div class="detail" th:if="${job.deadline != null}"><strong>Apply by</strong><span th:text="${job.deadline}">2026-01-01</span></div>
             <div class="detail" th:if="${job.salaryMin != null || job.salaryMax != null}"><strong>Salary</strong><span th:if="${job.salaryMin != null}" th:text="${'$' + job.salaryMin}">$0</span><span th:if="${job.salaryMin != null && job.salaryMax != null}"> – </span><span th:if="${job.salaryMax != null}" th:text="${'$' + job.salaryMax}">$0</span><span th:if="${job.salaryPeriod != null}" th:text="${' / ' + job.salaryPeriod}"> / year</span></div>

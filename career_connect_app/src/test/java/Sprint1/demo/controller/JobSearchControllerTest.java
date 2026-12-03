@@ -41,7 +41,6 @@ class JobSearchControllerTest {
 @Mock private OutsideJobPostingRepository outsideJobPostingRepository;
 @Mock private OutsideJobPostingService outsideJobPostingService;
     private MainController controller;
-
 @BeforeEach
 void setUp() {
     controller = new MainController(

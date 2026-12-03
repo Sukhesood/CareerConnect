@@ -38,7 +38,10 @@ public User registerUser(User user) {
 
     // Every new user starts as a Job Seeker
     user.setRole("JOB_SEEKER");
-
+ 
+    user.setId(null);
+    user.setCompany(null);
+    user.setCompanyMembershipApproved(false);
     // Encrypt the password before storing it in MySQL
     user.setPassword(
             passwordEncoder.encode(user.getPassword())
