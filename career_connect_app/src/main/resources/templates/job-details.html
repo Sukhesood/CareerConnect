@@ -112,16 +112,20 @@
         statusLine.style.display = "block";
     }
 
-    // "Write with AI": ask the server for a draft (using the chosen resume) and put it in the box
+       // "Write with AI": ask the server for a draft (using the chosen resume) and put it in the box
     document.getElementById("generateLetterBtn").addEventListener("click", async function () {
         const resumeSelect = document.getElementById("resumeId");
         const resumeId = resumeSelect ? resumeSelect.value : "";
         const url = this.dataset.url + "?resumeId=" + encodeURIComponent(resumeId);
+        let failureMessage = "Could not generate a letter. Please try again.";
 
         showStatus("Generating...");
 
         try {
             const response = await fetch(url);
+            if (response.status === 400) {
+                failureMessage = await response.text();   // for example: fill in your profile first
+            }
             if (!response.ok) {
                 throw new Error("Request failed");
             }
@@ -129,7 +133,7 @@
             clearOldPdf();
             statusLine.style.display = "none";
         } catch (error) {
-            showStatus("Could not generate a letter. Please try again.");
+            showStatus(failureMessage);
         }
     });
 

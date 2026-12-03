@@ -73,7 +73,7 @@ class CoverLetterControllerTest {
 
     @Test
     void draftReturnsTheTextWrittenByTheAi() {
-        User seeker = new User();
+        User seeker = seekerWithName();
         JobListing job = new JobListing();
         when(session.getAttribute("loggedInUserEmail")).thenReturn("seeker@example.com");
         when(userService.findByEmail("seeker@example.com")).thenReturn(Optional.of(seeker));
@@ -89,7 +89,7 @@ class CoverLetterControllerTest {
 
     @Test
     void draftShowsAFriendlyMessageWhenTheAiFails() {
-        User seeker = new User();
+         User seeker = seekerWithName();
         JobListing job = new JobListing();
         when(session.getAttribute("loggedInUserEmail")).thenReturn("seeker@example.com");
         when(userService.findByEmail("seeker@example.com")).thenReturn(Optional.of(seeker));
@@ -105,7 +105,7 @@ class CoverLetterControllerTest {
 
     @Test
     void draftUsesTheTextOfTheChosenResume() {
-        User seeker = new User();
+         User seeker = seekerWithName();
         JobListing job = new JobListing();
         Resume resume = new Resume(seeker, "cv.pdf", "application/pdf", new byte[]{1, 2, 3});
         when(session.getAttribute("loggedInUserEmail")).thenReturn("seeker@example.com");
@@ -124,7 +124,7 @@ class CoverLetterControllerTest {
 
     @Test
     void draftStillWorksWhenTheResumeCannotBeFound() {
-        User seeker = new User();
+         User seeker = seekerWithName();
         JobListing job = new JobListing();
         when(session.getAttribute("loggedInUserEmail")).thenReturn("seeker@example.com");
         when(userService.findByEmail("seeker@example.com")).thenReturn(Optional.of(seeker));
@@ -172,5 +172,23 @@ class CoverLetterControllerTest {
         assertEquals(200, response.getStatusCode().value());
         assertEquals("application/pdf", response.getHeaders().getContentType().toString());
         assertArrayEquals(fakePdf, response.getBody());
+    }
+
+        @Test
+         void draftAsksTheSeekerToFillInTheProfileWhenTheNameIsMissing() {
+        when(session.getAttribute("loggedInUserEmail")).thenReturn("seeker@example.com");
+        when(userService.findByEmail("seeker@example.com")).thenReturn(Optional.of(new User()));
+        when(jobPostingService.getJobListing(7L)).thenReturn(Optional.of(new JobListing()));
+
+        ResponseEntity<String> response = controller.draft(7L, null, session);
+
+        assertEquals(400, response.getStatusCode().value());
+        assertEquals("Please fill in your profile (first and last name) before using Write with AI.", response.getBody());
+    }
+        private User seekerWithName() {
+        User seeker = new User();
+        seeker.setFirstName("Alex");
+        seeker.setLastName("Tremblay");
+        return seeker;
     }
 }

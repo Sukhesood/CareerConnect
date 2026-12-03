@@ -74,7 +74,12 @@ public class CoverLetterController {
         if (applicant.isEmpty() || job.isEmpty()) {
             return ResponseEntity.status(HttpStatus.NOT_FOUND).body("The job posting could not be found.");
         }
-
+        // 2b. The profile must have a name, because the letter is signed with it
+        User seeker = applicant.get();
+        if (isBlank(seeker.getFirstName()) || isBlank(seeker.getLastName())) {
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                    .body("Please fill in your profile (first and last name) before using Write with AI.");
+        }       
         // 3. Read the words of the chosen resume (only the user's own resume can be read)
         String resumeText = null;
         if (resumeId != null) {
@@ -134,5 +139,8 @@ public class CoverLetterController {
         if (user.getPhoneNumber() != null && !user.getPhoneNumber().isBlank()) lines.add(user.getPhoneNumber());
         if (user.getAddress() != null && !user.getAddress().isBlank()) lines.add(user.getAddress());
         return lines;
+    }
+        private boolean isBlank(String value) {
+        return value == null || value.isBlank();
     }
 }
