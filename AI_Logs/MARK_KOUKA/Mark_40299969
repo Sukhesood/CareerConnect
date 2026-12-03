@@ -50,3 +50,78 @@ The AI helped me make the Sprint Planning information clearer and easier to orga
 Responsible Person:
 Mark Kouka
 *****************
+Task ID/Title:
+Sprint 4 Wiki Documentation
+
+Purpose of AI Use:
+Creating and organizing required GitHub Wiki documentation for the Sprint 4 presentation.
+
+Chat Link or Prompt/Response:
+ChatGPT conversation used to identify the required Wiki pages and prepare GitHub-friendly content.
+
+AI-Suggested Content:
+ChatGPT helped identify the required Wiki sections from the presentation guide: Project Overview, Setup Instructions, Architecture, and Feature Descriptions. It helped create clear Markdown content explaining CareerConnect, the MVC architecture, the repository structure, application setup, testing, CI/CD, PMD static analysis, and the main job-seeker and recruiter features.
+
+Validation:
+I reviewed the content before posting it. I compared the Wiki pages with the project repository structure, including the Java backend, Thymeleaf templates, test folder, GitHub Actions workflow, documentation, meeting minutes, and AI logs. I then added the content to the GitHub Wiki and confirmed that the pages appeared correctly.
+
+Decision:
+Modified before use and accepted.
+
+Reflection:
+The AI helped organize technical project information into clear documentation. I reviewed the information and made sure the final Wiki content matched our actual project structure and Sprint 4 presentation requirements.
+
+Responsible Person:
+Mark Kouka
+
+************************************************************
+
+Task ID/Title:
+Sprint 4 Unit Testing and Acceptance-Test Documentation
+
+Purpose of AI Use:
+Understanding unit tests, acceptance tests, CI execution, and preparing test explanations for the presentation.
+
+Chat Link or Prompt/Response:
+ChatGPT conversation used for test explanation and presentation preparation.
+
+AI-Suggested Content:
+ChatGPT explained the difference between unit tests and acceptance tests. It helped identify that Maven runs test classes in src/test/java when the CI workflow executes mvn test. It also helped explain examples from MainControllerTest and ResumeControllerTest, including invalid recruiter date-filter validation, recruiter authorization for application-status updates, application-history synchronization, and resume-deletion authorization.
+
+Validation:
+I opened the test files in the GitHub repository and reviewed the @Test methods. I also opened GitHub Actions and confirmed that the Build and test workflow completed successfully with a green check mark. The workflow showed the Run tests step passing.
+
+Decision:
+Modified before use and accepted.
+
+Reflection:
+The AI helped me understand how to explain tests in simple language. I verified the test files and CI results myself before using the explanation for the demo.
+
+Responsible Person:
+Mark Kouka
+
+************************************************************
+
+Task ID/Title:
+Sprint 4 CI Pipeline, Java Version, and PMD Troubleshooting
+
+Purpose of AI Use:
+Understanding the GitHub Actions CI pipeline, Java version compatibility, and PMD static analysis.
+
+Chat Link or Prompt/Response:
+ChatGPT conversation used for troubleshooting and explanation of the project CI configuration.
+
+AI-Suggested Content:
+ChatGPT explained the CI workflow stages: setting up the job, checking out the repository, setting up Java 21, running Maven tests, building the application, generating the PMD report, and uploading the static-analysis report. It also explained that Java 21 is the CI compatibility target, while teammates using Java 25 locally must keep their code compatible with Java 21. ChatGPT also explained that PMD is configured through pom.xml, scans the Java source code, and generates a report without automatically changing code.
+
+Validation:
+I checked the GitHub Actions workflow and confirmed the successful Build and test run. I reviewed the workflow steps, including Set up Java 21, Run tests, Build application and generate PMD report, and Upload static-analysis report. I also reviewed the PMD-related configuration in the project and the commit that cleaned up PMD warnings in MainController.
+
+Decision:
+Modified before use and accepted.
+
+Reflection:
+The AI helped me understand the purpose of CI and PMD. I verified that the pipeline passed successfully and learned how automated tests and static analysis help prevent errors before code is merged.
+
+Responsible Person:
+Mark Kouka
