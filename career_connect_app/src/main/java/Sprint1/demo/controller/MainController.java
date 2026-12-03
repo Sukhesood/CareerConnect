@@ -168,13 +168,14 @@ public String submitJobPosting(
 
     try {
 
-        form.setCompanyName(
-                jobPostingService
-                    .getVerifiedCompanyName(email));
+      validateSalaryRange(form, result);
 
-        validateSalaryRange(form, result);
-        if (result.hasErrors()) {
-            return "job_posting_creation";
+if (result.hasErrors()) {
+    return "job_posting_creation";
+}
+
+form.setCompanyName(
+    jobPostingService.getVerifiedCompanyName(email));
         }
         if (email == null) {
             return "redirect:/login";
@@ -751,7 +752,14 @@ public String loginUser(
 
      // Save changes
      jobApplicationRepository.save(selectedApplication);
-
+applicationSummaryRepository.findByApplicationId(applicationId)
+    .ifPresent(applicationSummary -> {
+        applicationSummary.setStatus(status);
+        applicationSummary.setState(
+            "Rejected".equals(status) ? "Closed" : "Active"
+        );
+        applicationSummaryRepository.save(applicationSummary);
+    });
      // Notify the job seeker only if the status changed
      notificationService.applicationStatusChanged(
              selectedApplication,
