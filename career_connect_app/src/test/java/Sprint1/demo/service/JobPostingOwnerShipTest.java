@@ -1,5 +1,7 @@
 package Sprint1.demo.service;
-
+import Sprint1.demo.model.Company;
+import Sprint1.demo.model.VerificationStatus;
+import Sprint1.demo.repository.CompanyRepository;
 import Sprint1.demo.model.JobListing;
 import Sprint1.demo.model.JobListingForm;
 
@@ -21,17 +23,29 @@ import static org.assertj.core.api.Assertions.assertThat;
 })
 public class JobPostingOwnerShipTest {
 
-    @Autowired UserRepository userRepository;
-    @Autowired JobPostingService jobPostingService;
-
+  @Autowired UserRepository userRepository;
+@Autowired JobPostingService jobPostingService;
+@Autowired CompanyRepository companyRepository;
     @Test
     void recruiterCannotGetAnotherRecruitersJobPosting() {
+Company company = new Company();
+company.setName("CareerConnect Labs");
+company.setContactEmail("contact@example.com");
+company.setVerificationStatus(VerificationStatus.VERIFIED);
 
-        User user = createRecruiter("user@gmail.com");
-        User other = createRecruiter("other@gmail.com");
-        userRepository.save(user);
-        userRepository.save(other);
+company = companyRepository.save(company);
 
+User user = createRecruiter("user@gmail.com");
+User other = createRecruiter("other@gmail.com");
+
+user.setCompany(company);
+user.setCompanyMembershipApproved(true);
+
+other.setCompany(company);
+other.setCompanyMembershipApproved(true);
+
+userRepository.save(user);
+userRepository.save(other);
         JobListingForm form = new JobListingForm();
 
         form.setTitle("QA Automation Intern");
