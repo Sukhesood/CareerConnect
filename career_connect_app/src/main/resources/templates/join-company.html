@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="en"
+      xmlns:th="http://www.thymeleaf.org">
+
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1">
+
+    <title>Join Company - CareerConnect</title>
+
+    <link rel="stylesheet"
+          th:href="@{/css/layout.css}">
+
+    <link rel="stylesheet"
+          th:href="@{/css/feature3.css}">
+
+    <style>
+
+        .company-list {
+            display: grid;
+            grid-template-columns:
+                repeat(auto-fit, minmax(260px, 1fr));
+            gap: 20px;
+        }
+
+        .verified-badge {
+            color: #1877f2;
+            font-weight: bold;
+        }
+
+        .success-message {
+            background: #d1e7dd;
+            color: #0f5132;
+            padding: 12px;
+            border-radius: 6px;
+            margin-bottom: 15px;
+        }
+
+        .error-message {
+            background: #f8d7da;
+            color: #842029;
+            padding: 12px;
+            border-radius: 6px;
+            margin-bottom: 15px;
+        }
+
+        .pending {
+            color: #856404;
+            font-weight: bold;
+        }
+
+        .approved {
+            color: #198754;
+            font-weight: bold;
+        }
+
+        .rejected {
+            color: #dc3545;
+            font-weight: bold;
+        }
+
+    </style>
+
+</head>
+
+<body>
+
+<header th:replace="~{fragments :: header-recruiter}">
+</header>
+
+<main class="feature-container">
+
+    <h1>Join a Company</h1>
+
+    <p class="feature-lead">
+        Browse verified companies and request membership.
+        You can use your existing personal email account.
+    </p>
+
+    <!-- Success message -->
+
+    <div class="success-message"
+         th:if="${success != null}"
+         th:text="${success}">
+    </div>
+
+    <!-- Error message -->
+
+    <div class="error-message"
+         th:if="${error != null}"
+         th:text="${error}">
+    </div>
+
+    <!-- Existing company membership -->
+
+    <div class="feature-alert"
+         th:if="${hasCompany}">
+
+        You are already associated with a company.
+
+    </div>
+
+    <!-- Verified companies -->
+
+    <h2>Verified Companies</h2>
+
+    <p th:if="${#lists.isEmpty(companies)}">
+
+        No verified companies are available.
+
+    </p>
+
+    <div class="company-list">
+
+        <div class="feature-card"
+             th:each="company : ${companies}">
+
+            <h2>
+
+                <span th:text="${company.name}">
+                    Company Name
+                </span>
+
+                <span class="verified-badge">
+                    &#10004;
+                </span>
+
+            </h2>
+
+            <p class="verified-badge">
+                Verified Company
+            </p>
+
+            <p th:text="${company.description}">
+                Company description
+            </p>
+
+            <p th:if="${company.website != null}">
+
+                <strong>Website:</strong>
+
+                <span th:text="${company.website}">
+                </span>
+
+            </p>
+
+            <form th:unless="${hasCompany}"
+                  th:action="@{/recruiter/company/join/request}"
+                  method="post">
+
+                <input type="hidden"
+                       name="companyId"
+                       th:value="${company.id}">
+
+                <input type="hidden"
+                       name="csrfToken"
+                       th:value="${csrfToken}">
+
+                <button class="feature-button"
+                        type="submit">
+
+                    Request to Join
+
+                </button>
+
+            </form>
+
+        </div>
+
+    </div>
+
+    <!-- Request history -->
+
+    <div class="feature-card">
+
+        <h2>My Join Requests</h2>
+
+        <p th:if="${#lists.isEmpty(myRequests)}">
+
+            You have not submitted any join requests.
+
+        </p>
+
+        <div th:each="request : ${myRequests}">
+
+            <h3 th:text="${request.company.name}">
+                Company Name
+            </h3>
+
+            <p>
+                <strong>Status:</strong>
+
+                <span th:class="${#strings.toLowerCase(
+                            request.status.name())}"
+                      th:text="${request.status}">
+                </span>
+            </p>
+
+            <p>
+                <strong>Requested At:</strong>
+
+                <span th:text="${request.requestedAt}">
+                </span>
+            </p>
+
+            <hr>
+
+        </div>
+
+    </div>
+
+    <a class="feature-button"
+       th:href="@{/recruiter/company}">
+
+        Back to Company Profile
+
+    </a>
+
+</main>
+
+<footer th:replace="~{fragments :: footer}">
+</footer>
+
+</body>
+
+</html>
