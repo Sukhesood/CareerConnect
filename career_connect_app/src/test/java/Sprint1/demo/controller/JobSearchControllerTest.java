@@ -1,5 +1,6 @@
 package Sprint1.demo.controller;
-
+import Sprint1.demo.repository.OutsideJobPostingRepository;
+import Sprint1.demo.service.OutsideJobPostingService;
 import Sprint1.demo.model.JobListing;
 import Sprint1.demo.repository.ApplicationSummaryRepository;
 import Sprint1.demo.repository.JobApplicationRepository;
@@ -37,14 +38,23 @@ class JobSearchControllerTest {
     @Mock private RedirectAttributes redirectAttributes;
     @Mock private ApplicationSummaryRepository applicationSummaryRepository;
     @Mock private NotificationService notificationService;
-
+@Mock private OutsideJobPostingRepository outsideJobPostingRepository;
+@Mock private OutsideJobPostingService outsideJobPostingService;
     private MainController controller;
-
-    @BeforeEach
-    void setUp() {
-        controller = new MainController(userService, jobPostingService, jobApplicationRepository,
-                jobRepository, resumeService, applicationSummaryRepository, notificationService);
-    }
+@BeforeEach
+void setUp() {
+    controller = new MainController(
+        userService,
+        jobPostingService,
+        jobApplicationRepository,
+        jobRepository,
+        resumeService,
+        applicationSummaryRepository,
+        notificationService,
+        outsideJobPostingRepository,
+        outsideJobPostingService
+    );
+}
     @Test
     void searchRemovesExtraSpacesAroundTheTypedWords() {
         when(session.getAttribute("loggedInUserEmail")).thenReturn("seeker@example.com");
