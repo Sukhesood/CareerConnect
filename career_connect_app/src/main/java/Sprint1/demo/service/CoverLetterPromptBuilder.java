@@ -49,8 +49,10 @@ public class CoverLetterPromptBuilder {
               .append("Name: ").append(applicantName).append('\n');
 
         if (isBlank(resumeText)) {
-            prompt.append("Resume: Not provided. Write a shorter, general letter based on the job, ")
-                  .append("without claiming specific experience.\n");
+            prompt.append("Resume: Not provided. This overrides the word count above: write a shorter letter ")
+            .append("of 150 to 200 words about the applicant's interest in this role. ")
+            .append("Do not claim any skills, experience, past jobs or projects, ")
+            .append("and do not mention that a resume is missing.\n");
         } else {
             prompt.append("Resume:\n").append(truncate(resumeText.trim(), MAX_RESUME_CHARACTERS)).append('\n');
         }
