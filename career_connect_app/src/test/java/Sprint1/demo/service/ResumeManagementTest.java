@@ -86,7 +86,7 @@ class ResumeManagementTest {
                 "application/pdf",
                 PDF);
 
-        when(resumes.findByIdAndUser_Id(10L, 2L))
+        when(resumes.findByIdAndUser_IdAndDeletedFalse(10L, 2L))
                 .thenReturn(Optional.of(resume));
 
         return resume;
@@ -227,7 +227,7 @@ class ResumeManagementTest {
     @Test
     void rejectsSixthResume() {
 
-        when(resumes.countByUser_Id(2L))
+        when(resumes.countByUser_IdAndDeletedFalse(2L))
                 .thenReturn(5L);
 
         assertThrows(
@@ -243,7 +243,7 @@ class ResumeManagementTest {
     @Test
     void allowsFifthResume() {
 
-        when(resumes.countByUser_Id(2L))
+        when(resumes.countByUser_IdAndDeletedFalse(2L))
                 .thenReturn(4L);
 
         service.upload(EMAIL, pdf());
@@ -320,7 +320,7 @@ class ResumeManagementTest {
                 PDF);
 
         when(resumes
-                .findByUser_IdOrderByUploadedAtDesc(2L))
+                .findByUser_IdAndDeletedFalseOrderByUploadedAtDesc(2L))
                 .thenReturn(List.of(resume));
 
         assertEquals(
@@ -328,7 +328,7 @@ class ResumeManagementTest {
                 service.list(EMAIL));
 
         verify(resumes)
-                .findByUser_IdOrderByUploadedAtDesc(2L);
+                .findByUser_IdAndDeletedFalseOrderByUploadedAtDesc(2L);
     }
 
     // TEST 11: Retrieve owned resume
@@ -348,7 +348,7 @@ class ResumeManagementTest {
     @Test
     void deniesAccessToMissingOrOtherUsersResume() {
 
-        when(resumes.findByIdAndUser_Id(99L, 2L))
+        when(resumes.findByIdAndUser_IdAndDeletedFalse(99L, 2L))
                 .thenReturn(Optional.empty());
 
         ResponseStatusException error =
@@ -364,38 +364,45 @@ class ResumeManagementTest {
 
     // TEST 13: Delete owned resume
 
-    @Test
-    void deletesOwnedResume() {
+   @Test
+void deletesOwnedResume() {
 
-        Resume resume = ownedResume();
+    Resume resume = ownedResume();
 
-        service.delete(EMAIL, 10L);
+    service.delete(EMAIL, 10L);
 
-        verify(resumes).delete(resume);
-    }
+    assertTrue(resume.isDeleted());
+
+    verify(resumes).save(resume);
+
+    verify(resumes, never())
+            .delete(any(Resume.class));
+}
 
     // TEST 14: Prevent unauthorized deletion
 
-    @Test
-    void cannotDeleteOtherUsersResume() {
+  
+@Test
+void cannotDeleteOtherUsersResume() {
 
-        when(resumes.findByIdAndUser_Id(99L, 2L))
-                .thenReturn(Optional.empty());
+    when(resumes.findByIdAndUser_IdAndDeletedFalse(99L, 2L))
+            .thenReturn(Optional.empty());
 
-        ResponseStatusException error =
-                assertThrows(
-                    ResponseStatusException.class,
-                    () -> service.delete(
-                            EMAIL, 99L));
+    ResponseStatusException error =
+            assertThrows(
+                ResponseStatusException.class,
+                () -> service.delete(EMAIL, 99L));
 
-        assertEquals(
-                HttpStatus.NOT_FOUND,
-                error.getStatusCode());
+    assertEquals(
+            HttpStatus.NOT_FOUND,
+            error.getStatusCode());
 
-        verify(resumes, never())
-                .delete(any(Resume.class));
-    }
+    verify(resumes, never())
+            .save(any(Resume.class));
 
+    verify(resumes, never())
+            .delete(any(Resume.class));
+}
     // TEST 15: Reject unauthenticated upload
 
     @Test
