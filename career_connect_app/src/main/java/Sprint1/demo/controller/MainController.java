@@ -176,7 +176,6 @@ public String submitJobPosting(
         if (result.hasErrors()) {
             return "job_posting_creation";
         }
-        String email = (String) session.getAttribute("loggedInUserEmail");
         if (email == null) {
             return "redirect:/login";
         }
@@ -690,9 +689,12 @@ public String loginUser(
         List<JobApplication> applications = invalidDateRange ? List.of() : activeApplications.stream()
                 .filter(application -> selectedStatus.isEmpty() || selectedStatus.equals(application.getStatus()))
                 .filter(application -> jobId == null || jobId.equals(application.getJobListing().getId()))
-                .filter(application -> fromDate == null || (application.getSubmittedAt() != null && !application.getSubmittedAt().toLocalDate().isBefore(fromDate)))
-                .filter(application -> toDate == null || (application.getSubmittedAt() != null && !application.getSubmittedAt().toLocalDate().isAfter(toDate)))
-                .toList();
+            .filter(application -> fromDate == null ||
+    (application.getSubmittedAt() != null &&
+    !application.getSubmittedAt().isBefore(fromDate)))
+.filter(application -> toDate == null ||
+    (application.getSubmittedAt() != null &&
+    !application.getSubmittedAt().isAfter(toDate))).toList();
         Map<JobListing, List<JobApplication>> applicationsByJob = applications.stream().collect(Collectors.groupingBy(JobApplication::getJobListing, LinkedHashMap::new, Collectors.toList()));
         Map<JobListing, List<JobApplication>> deletedApplicationsByJob = deletedApplications.stream().collect(Collectors.groupingBy(JobApplication::getJobListing, LinkedHashMap::new, Collectors.toList()));
         Map<String, Long> statusCounts = new LinkedHashMap<>();
