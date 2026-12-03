@@ -176,7 +176,7 @@ if (result.hasErrors()) {
 
 form.setCompanyName(
     jobPostingService.getVerifiedCompanyName(email));
-        }
+        
         if (email == null) {
             return "redirect:/login";
         }
