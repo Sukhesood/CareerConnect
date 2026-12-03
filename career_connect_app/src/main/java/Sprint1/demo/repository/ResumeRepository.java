@@ -20,5 +20,11 @@ public interface ResumeRepository
 
     // Count resumes belonging to a user
     long countByUser_IdAndDeletedFalse(Long userId);
+
+    Optional<Resume> findByIdAndUser_Id(long l, long l1);
+
+    Object countByUser_Id(long l);
+
+    Object findByUser_IdOrderByUploadedAtDesc(long l);
 }
 
