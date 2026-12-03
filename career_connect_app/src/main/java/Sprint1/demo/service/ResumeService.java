@@ -57,7 +57,7 @@ public class ResumeService {
         User user = currentUser(email);
 
         return resumeRepository
-                .findByUser_IdOrderByUploadedAtDesc(
+                .findByUser_IdAndDeletedFalseOrderByUploadedAtDesc(
                         user.getId());
     }
 
@@ -70,7 +70,7 @@ public class ResumeService {
         User user = currentUser(email);
 
 long resumeCount =
-        resumeRepository.countByUser_Id(user.getId());
+        resumeRepository.countByUser_IdAndDeletedFalse(user.getId());
 
 if (resumeCount >= MAX_RESUMES) {
     throw new IllegalArgumentException(
@@ -156,6 +156,47 @@ if (resumeCount >= MAX_RESUMES) {
         }
     }
 
+    // Validates a document that will be stored with a job application, not in a profile.
+    public UploadedDocument prepareApplicationDocument(MultipartFile file, String documentName) {
+        if (file == null || file.isEmpty()) {
+            throw new IllegalArgumentException("Please choose a " + documentName + ".");
+        }
+        if (file.getSize() > MAX_SIZE) {
+            throw new IllegalArgumentException(documentName + " must not exceed 4 MB.");
+        }
+
+        String filename = file.getOriginalFilename();
+        if (filename == null || filename.isBlank()) {
+            throw new IllegalArgumentException("Invalid filename.");
+        }
+        filename = filename.replace('\\', '/');
+        filename = filename.substring(filename.lastIndexOf('/') + 1);
+        filename = filename.replaceAll("[\\p{Cntrl}]", "_");
+        if (filename.length() > 200) {
+            throw new IllegalArgumentException("Filename is too long.");
+        }
+
+        String lowerName = filename.toLowerCase(Locale.ROOT);
+        try {
+            byte[] bytes = file.getBytes();
+            if (bytes.length > MAX_SIZE) {
+                throw new IllegalArgumentException(documentName + " must not exceed 4 MB.");
+            }
+            if (lowerName.endsWith(".pdf") && isPdf(bytes)) {
+                return new UploadedDocument(filename, "application/pdf", bytes);
+            }
+            if (lowerName.endsWith(".docx") && isDocx(bytes)) {
+                return new UploadedDocument(filename,
+                        "application/vnd.openxmlformats-officedocument.wordprocessingml.document", bytes);
+            }
+            throw new IllegalArgumentException("Only valid PDF and DOCX files are allowed.");
+        } catch (IOException e) {
+            throw new IllegalStateException("Unable to read " + documentName + ".", e);
+        }
+    }
+
+    public record UploadedDocument(String filename, String contentType, byte[] data) { }
+
     private boolean isPdf(byte[] bytes) {
 
         return bytes.length >= 5
@@ -217,7 +258,7 @@ if (resumeCount >= MAX_RESUMES) {
         User user = currentUser(email);
 
         return resumeRepository
-                .findByIdAndUser_Id(
+                .findByIdAndUser_IdAndDeletedFalse(
                         id, user.getId())
                 .orElseThrow(() ->
                     new ResponseStatusException(
@@ -225,12 +266,13 @@ if (resumeCount >= MAX_RESUMES) {
                         "Resume not found."));
     }
 
-    // Delete one selected resume
+    // Remove one selected resume from the profile while preserving it for past applications.
     @Transactional
     public void delete(String email, Long id) {
 
         Resume resume = getOwned(email, id);
 
-        resumeRepository.delete(resume);
+        resume.setDeleted(true);
+        resumeRepository.save(resume);
     }
 }

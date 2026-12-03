@@ -1,24 +1,27 @@
 package Sprint1.demo.repository;
 
-import java.util.List;
 import java.time.LocalDate;
-
+import java.util.List;
 import java.util.Optional;
 
-import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
+import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
+import org.springframework.stereotype.Repository;
 
 import Sprint1.demo.model.JobListing;
 
+@Repository
 public interface JobRepository extends JpaRepository<JobListing, Long> {
     // Spring Data JPA gives you findAll(), save(), findById(), etc. out of the box!
 	List<JobListing> findByDeadlineAndDeletedFalse(
 	        LocalDate deadline);
-//Asking the data base
+    //Asking the database
     @Query("""
              SELECT j FROM JobListing j 
             WHERE j.deleted = false
+              AND (j.deadline IS NULL OR j.deadline >= CURRENT_DATE)
               AND (:keyword = '' 
                    OR LOWER(j.title) LIKE LOWER(CONCAT('%', :keyword, '%'))
                    OR LOWER(j.companyName) LIKE LOWER(CONCAT('%', :keyword, '%'))
@@ -56,6 +59,12 @@ public interface JobRepository extends JpaRepository<JobListing, Long> {
 
     Optional<JobListing> findByIdAndDeletedFalse(Long id);
 
-    @Query("SELECT job FROM JobListing job WHERE job.deleted = false AND NOT EXISTS (SELECT application FROM JobApplication application WHERE application.jobListing = job AND application.applicant.email = :email) ORDER BY job.postedDate DESC, job.id DESC")
+    // An expired job cannot pass the normal @FutureOrPresent validation when it
+    // is saved again. Archive it with a direct update instead.
+    @Modifying
+    @Query("UPDATE JobListing j SET j.deleted = true WHERE j.id = :id")
+    int archiveById(@Param("id") Long id);
+
+    @Query("SELECT job FROM JobListing job WHERE job.deleted = false AND (job.deadline IS NULL OR job.deadline >= CURRENT_DATE) AND NOT EXISTS (SELECT application FROM JobApplication application WHERE application.jobListing = job AND application.applicant.email = :email) ORDER BY job.postedDate DESC, job.id DESC")
     List<JobListing> findAvailableForApplicant(@Param("email") String email);
 }

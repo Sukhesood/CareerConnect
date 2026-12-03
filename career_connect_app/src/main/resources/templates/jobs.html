@@ -271,7 +271,7 @@
             <option value="">All job types</option>
 
             <!-- one choice for each job type existing in the database-->
-            <option th:each="type : ${jobTypes}" th:value="${type}" th:text="${type}"
+           <option th:each="type : ${jobTypes}" th:value="${type}" th:text="${#strings.capitalize(#strings.toLowerCase(#strings.replace(type, '_', ' ')))}"
                     th:selected="${type == selectedJobType}"></option>
         </select>
 
@@ -297,7 +297,7 @@
         <p>
            <!-- Shows the location,job type and work mode  in the form of grey tags if filled in by recruiter --> 
             <span class="tag" th:if="${job.location != null}" th:text="${job.location}"></span>
-            <span class="tag" th:if="${job.jobType != null}" th:text="${job.jobType}"></span>
+            <span class="tag" th:if="${job.jobType != null}" th:text="${#strings.capitalize(#strings.toLowerCase(#strings.replace(job.jobType, '_', ' ')))}"></span>
             <span class="tag" th:if="${job.workMode != null}" th:text="${job.workMode}"></span>
         </p>
         <!--Abbreviates job posting description if longer than 220 characters by adding "..."-->

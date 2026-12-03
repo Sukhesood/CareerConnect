@@ -7,6 +7,7 @@ import Sprint1.demo.repository.*;
 import jakarta.transaction.Transactional;
 import org.springframework.stereotype.Service;
 
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
 import java.util.Objects;
@@ -32,7 +33,48 @@ public class JobPostingService {
     // CREATE JOB POSTING
     // ==================================================
 
-   
+    @Transactional
+    public JobListing createJobListing(
+            JobListingForm form,
+            String identifyingEmail) {
+
+        // Verify recruiter and company
+        User user = requireVerifiedRecruiter(
+                identifyingEmail);
+
+        Company company = user.getCompany();
+
+        JobListing job = new JobListing();
+
+        job.setTitle(form.getTitle());
+        job.setJobType(form.getJobType());
+        job.setLocation(form.getLocation());
+        job.setWorkMode(form.getWorkMode());
+        job.setDescription(form.getDescription());
+        job.setRequirement(form.getRequirement());
+        job.setSkills(form.getSkills());
+        job.setSalaryMin(form.getSalaryMin());
+        job.setSalaryMax(form.getSalaryMax());
+        job.setSalaryPeriod(form.getSalaryPeriod());
+        job.setApplyUrl(form.getApplyUrl());
+
+        job.setCoverLetterRequired(
+                form.isCoverLetterRequired());
+
+        job.setDeadline(form.getDeadline());
+
+        // Associate authenticated recruiter
+        job.setRecruiter(user);
+
+        // Associate verified company
+        job.setCompany(company);
+
+        // Use official company name from database
+        job.setCompanyName(company.getName());
+
+        return jobRepository.save(job);
+    }
+
     // ==================================================
     // GET JOB POSTINGS CREATED BY RECRUITER
     // ==================================================
@@ -61,7 +103,10 @@ public class JobPostingService {
         }
 
         return jobRepository
-                .findAvailableForApplicant(applicantEmail);
+                .findAvailableForApplicant(applicantEmail)
+                .stream()
+                .filter(job -> job.getDeadline() == null || !job.getDeadline().isBefore(LocalDate.now()))
+                .toList();
     }
 
     // ==================================================
@@ -70,50 +115,10 @@ public class JobPostingService {
 
     public Optional<JobListing> getJobListing(Long jobId) {
 
-        return jobRepository.findByIdAndDeletedFalse(jobId);
+        return jobRepository.findByIdAndDeletedFalse(jobId)
+                .filter(job -> job.getDeadline() == null || !job.getDeadline().isBefore(LocalDate.now()));
     }
 
-@Transactional
-public JobListing createJobListing(
-        JobListingForm form,
-        String identifyingEmail) {
-
-    // Verify recruiter and company
-    User user = requireVerifiedRecruiter(
-            identifyingEmail);
-
-    Company company = user.getCompany();
-
-    JobListing job = new JobListing();
-
-    job.setTitle(form.getTitle());
-    job.setJobType(form.getJobType());
-    job.setLocation(form.getLocation());
-    job.setWorkMode(form.getWorkMode());
-    job.setDescription(form.getDescription());
-    job.setRequirement(form.getRequirement());
-    job.setSkills(form.getSkills());
-    job.setSalaryMin(form.getSalaryMin());
-    job.setSalaryMax(form.getSalaryMax());
-    job.setSalaryPeriod(form.getSalaryPeriod());
-    job.setApplyUrl(form.getApplyUrl());
-
-    job.setCoverLetterRequired(
-            form.isCoverLetterRequired());
-
-    job.setDeadline(form.getDeadline());
-
-    // Associate authenticated recruiter
-    job.setRecruiter(user);
-
-    // Associate verified company
-    job.setCompany(company);
-
-    // Use official company name from database
-    job.setCompanyName(company.getName());
-
-    return jobRepository.save(job);
-}
 
     // ==================================================
     // GET JOB POSTING OWNED BY RECRUITER
@@ -126,11 +131,7 @@ public JobListing createJobListing(
         if (jobId == null || recruiterEmail == null) {
             return Optional.empty();
         }
-
-        return jobRepository
-                .findByIdAndRecruiter_EmailAndDeletedFalse(
-                        jobId,
-                        recruiterEmail);
+        return jobRepository.findByIdAndRecruiter_EmailAndDeletedFalse(jobId, recruiterEmail);
     }
 
     // ==================================================
@@ -153,8 +154,7 @@ public JobListing createJobListing(
         form.setSalaryMax(job.getSalaryMax());
         form.setSalaryPeriod(job.getSalaryPeriod());
         form.setApplyUrl(job.getApplyUrl());
-        form.setCoverLetterRequired(
-                job.isCoverLetterRequired());
+        form.setCoverLetterRequired(job.isCoverLetterRequired());
         form.setDeadline(job.getDeadline());
 
         return form;
