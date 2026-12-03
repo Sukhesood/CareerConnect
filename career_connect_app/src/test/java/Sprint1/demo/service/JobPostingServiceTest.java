@@ -1,5 +1,6 @@
 package Sprint1.demo.service;
-
+import Sprint1.demo.model.Company;
+import Sprint1.demo.model.VerificationStatus;
 import Sprint1.demo.model.JobApplication;
 import Sprint1.demo.model.JobListing;
 import Sprint1.demo.model.JobListingForm;
@@ -134,7 +135,14 @@ class JobPostingServiceTest {
         User user = new User();
         user.setEmail("user@gmail.com");
         user.setRole("RECRUITER");
+Company company = new Company();
 
+company.setName("CareerConnect Labs");
+company.setContactEmail("contact@example.com");
+company.setVerificationStatus(VerificationStatus.VERIFIED);
+
+user.setCompany(company);
+user.setCompanyMembershipApproved(true);
         when(userRepository.findByEmail("user@gmail.com")).thenReturn(Optional.of(user));
         when(jobRepository.save(any(JobListing.class))).thenAnswer(inv -> inv.getArgument(0));
 
