@@ -133,7 +133,6 @@ AI-Suggested Content:
 •	Noticed that the search hides jobs the user has already applied to, so I would not be surprised by it in the demo.
 •	Suggested showing readable job type names (Full time instead of FULL_TIME) on the jobs page. The first version had a typing mistake that caused a 500 error; the error in the terminal showed the line, and I fixed it.
 •	Wrote the steps for the Task 2 section of the Sprint 4 demo guide.
-•	I typed the code myself while the AI explained it line by line.
 
 Task 4.2: Make "Write with AI" use the seeker's resume
 Purpose of AI Use: Code generation, with explanations
@@ -142,9 +141,7 @@ AI-Suggested Content:
 •	Suggested a ResumeTextService that reads the text of a PDF resume with Apache PDFBox and returns nothing when the file cannot be read, so a bad file never breaks the page.
 •	Suggested sending the resume chosen in the dropdown to the draft route, and reading only the seeker's own resume (getOwned), then passing its text to my teammate's prompt builder, which already had a place for it.
 •	Suggested a round-trip unit test: make a PDF, read it back, and check the words are found.
-•	When the first letters did not mention the resume, the AI helped find the cause: the account had no resume uploaded, so no resume was sent. After uploading and choosing a resume, the letter mentioned my real education, skills and projects.
 
-Task 4.3: Convert the cover letter into a PDF
 Purpose of AI Use: Code generation and design guidance
 
 AI-Suggested Content:
@@ -161,7 +158,6 @@ Purpose of AI Use: Code generation and test generation
 AI-Suggested Content:
 •	Suggested refusing "Write with AI" when the profile has no first or last name (the letter is signed with it), with a clear message. Since registration already requires a name, this is a safety check covered by a unit test.
 •	Rewrote CoverLetterControllerTest to match the new controller and added tests for the resume and for the PDF route (10 tests in total), and tests for the PDF service and the resume reader.
-•	Helped read Maven errors: a controller that was pasted in the wrong place, and a mistyped command (mvn tests instead of mvn test).
 
 Task 4.5: Update the GitHub issues, project board and wiki for the final review
 Purpose of AI Use: Requirements, test planning and project tracking
@@ -169,9 +165,7 @@ Purpose of AI Use: Requirements, test planning and project tracking
 AI-Suggested Content:
 •	Drafted the new stories 10.4 (PDF) and 10.5 (resume used by the AI) with acceptance criteria and task sub-issues, in the same format as my earlier issues.
 •	Created ten acceptance-test sub-issues for Feature 10 (two per story, 10.1 to 10.5) in the team's Given/When/Then format, linked each one to its user story, and marked only the tests I had run as Passed.
-•	Suggested wording for the comment on 10.3.2 so it only says what the code really does (the first version described a teammate's change that belongs to story 10.5).
 •	Reviewed the repository against the final presentation checklist and listed what did not fit together: the AI feature was not merged into main yet, the database password was in a public file, the setup instructions did not mention the AI key, the README listed features that were never built, and the demo guide had no AI section.
-•	Checked every item on the project board against GitHub and moved two closed issues from In progress to Done.
 •	Updated the wiki: described the AI cover letter and the job search features, added the AI key setup step, added a Sprint Planning and Tracking page, and updated the Sprint 1 plan so its statuses and issue numbers match GitHub.
 •	Recorded my unit-test backlog contribution on issue #173 (JobSearchControllerTest, CoverLetterControllerTest, CoverLetterPdfServiceTest and ResumeTextServiceTest, with CI passing).
 
@@ -179,7 +173,8 @@ Validation:
 I ran the application locally with MySQL and tested with several made-up resumes and job postings. I checked that the letter uses the chosen resume, that Convert to PDF creates a real PDF (opened in Adobe, with the name, date, hyphens and paragraphs correct), that editing the letter removes the old PDF, that the submitted application has the PDF, and that the recruiter can download it. mvn test ends with BUILD SUCCESS and no failures. I checked the Groq usage chart to confirm a letter uses about 2,400 tokens, well under the limit.
 
 Decision:
-Modified before use and accepted. I wrote and edited the code myself and questioned what I did not understand. Mistakes by the AI that I caught: it first assumed the box was meant for the seeker to write in, it first proposed a manual download button instead of attaching the PDF automatically, it mixed up the resume dropdown and the cover letter file box in an early test, it assumed story 10.2 was about saving the letter, it drafted a comment for issue 10.3.2 that described the wrong thing, and its first acceptance tests used a different format from the team's. Known limits: the AI sometimes stretches skills to fit the job (for example when a Java resume is used for a graphic design job), so the seeker can edit the letter before sending it.
+Modified before use and accepted. I wrote and edited the code myself and questioned what I did not understand. Mistakes by the AI that I caught: it first assumed the box was meant for the seeker to write in, it first proposed a manual download button instead of attaching the PDF automatically, it mixed up the resume dropdown and the cover letter file box in an early test, and its first acceptance tests used a different format from the team's.
+Known limits: the AI sometimes stretches skills to fit the job (for example when a Java resume is used for a graphic design job), so the seeker can edit the letter before sending it.
 
 Reflection:
 I learned how a PDF is created on the server and attached to a form, how to read the text of a file, and why the output of an AI must be cleaned before it is used. I also learned to test with data that matches the feature, to read an error from the terminal, and to describe in an issue only what is really built.
@@ -194,6 +189,5 @@ Prompt 2: I want the AI to use the seeker's resume to write the cover letter, th
 Prompt 3: The PDF lost the hyphens and the letter stops in the middle of a sentence. How do I fix it?
 Prompt 4: Make the PDF look like a real letter, with margins, even paragraphs and my contact details.
 Prompt 5: Write the stories, tasks and acceptance tests for the PDF and the resume, using the same format as the rest of the team.
-Prompt 6: Look at the repository and tell me what is not cohesive before the final GitHub review.
-Prompt 7: Fix the project board and the wiki so they match the real state of the project.
+Prompt 6: Fix the project board and the wiki so they match the real state of the project.
 
